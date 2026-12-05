@@ -19,17 +19,37 @@ function formatFromUrl(url, fallback) {
   }
 }
 
-function renditionsFrom(list, fallbackFormat) {
+/**
+ * @param {object[]} list - raw renditions
+ * @param {string} fallbackFormat
+ * @param {{width: number, height: number}|null} fallbackSize - dimensions to
+ *   use for renditions that publish none. A STORY's video renditions carry
+ *   only `type` and `url`; without this every one is discarded as unsized and
+ *   the story reports itself stream-only.
+ */
+function renditionsFrom(list, fallbackFormat, fallbackSize = null) {
   if (!Array.isArray(list)) return [];
   return list
     .filter((r) => r && typeof r.url === "string")
     .map((r) => ({
       url: r.url,
-      width: Number(r.width),
-      height: Number(r.height),
+      width: Number(r.width ?? fallbackSize?.width),
+      height: Number(r.height ?? fallbackSize?.height),
       format: formatFromUrl(r.url, fallbackFormat),
     }))
     .filter((r) => Number.isFinite(r.width) && Number.isFinite(r.height));
+}
+
+/**
+ * The item's own pixel dimensions, where it publishes them. Stories do;
+ * posts generally do not, and do not need to, because their renditions are
+ * sized individually.
+ */
+function sourceSizeOf(node) {
+  const width = Number(node?.original_width);
+  const height = Number(node?.original_height);
+  if (!Number.isFinite(width) || !Number.isFinite(height)) return null;
+  return { width, height };
 }
 
 function imageCandidates(node) {
@@ -109,8 +129,11 @@ function identityOf(node, shortcode, index, total) {
 
 function normalizeItem(node, index, { shortcode, total }) {
   const video = isVideo(node);
+  // Where a story's video renditions are all unsized, they all take the
+  // item's own dimensions and so all tie on area. `largestRendition` keeps
+  // the earliest of a tie, which is Instagram's best-first ordering.
   const renditions = video
-    ? renditionsFrom(node.video_versions, "mp4")
+    ? renditionsFrom(node.video_versions, "mp4", sourceSizeOf(node))
     : imageCandidates(node);
 
   const max = largestRendition(renditions);

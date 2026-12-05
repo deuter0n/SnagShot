@@ -145,3 +145,47 @@ test("Scenario: A post is not labelled as stories", () => {
   assert.equal(postSummary(post).count, "3 photos");
   assert.doesNotMatch(postSummary(post).count, /stor/);
 });
+
+// --- a story's video -----------------------------------------------------
+//
+// Captured from a live story page: `video_versions` entries carry ONLY `type`
+// and `url`. Posts size their renditions individually; stories size nothing
+// and publish `original_width`/`original_height` on the item instead.
+
+const storyVideo = (username = "someuser") =>
+  ok(storyTray(username)).items.find((item) => item.kind === "video");
+
+test("Scenario: A story's video is downloadable", () => {
+  // It reported "Stream only" in the popup while every test passed, because
+  // the fixture had invented the dimensions the real payload omits.
+  const video = storyVideo();
+  assert.equal(isAvailable(video), true, "a story video must be downloadable");
+  assert.equal(video.max.format, "mp4");
+});
+
+test("an unsized story rendition takes the item's own dimensions", () => {
+  const video = storyVideo();
+  assert.equal(video.max.width, 1080);
+  assert.equal(video.max.height, 1920);
+  assert.ok(Math.abs(video.aspect - 1080 / 1920) < 0.001,
+    "a 9:16 story must not be drawn square");
+});
+
+test("every story video rendition survives normalization", () => {
+  // Dropping the unsized ones silently would leave a shorter ladder and a
+  // worse pick, with nothing failing.
+  assert.equal(storyVideo().renditions.length, 3);
+});
+
+test("where renditions tie on size, Instagram's own order decides", () => {
+  // All three are the same dimensions, so area cannot rank them. The first is
+  // Instagram's best. See largestRendition - a tie keeps the earlier.
+  const video = storyVideo();
+  assert.equal(video.max.url, video.renditions[0].url);
+});
+
+test("a story video's poster is not a square crop", () => {
+  const video = storyVideo();
+  assert.ok(video.poster, "a video needs a poster frame");
+  assert.doesNotMatch(video.poster, /150x150|240x240/);
+});

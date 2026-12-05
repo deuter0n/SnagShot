@@ -81,6 +81,10 @@ principles — and do not assume the opposite without re-measuring.
   tray is chosen by the username in the address — never the first one found.
 - **`/stories/highlights/<id>/` is a Highlight**, not a user named
   "highlights". It is a separate surface and is out of scope.
+- **A story's video renditions carry only `type` and `url`** — no width, no
+  height, unlike a post's. Their size is the item's own
+  `original_width`/`original_height`. Discarding them as unsized is what made
+  stories report "Stream only".
 
 ## Testing
 

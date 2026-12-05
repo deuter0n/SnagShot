@@ -156,6 +156,15 @@ export const carouselOf = (n) =>
 // carries its own `code` and `taken_at`, but its `user` holds only numeric
 // identifiers - the USERNAME is on the tray, not on the item.
 
+// A story's video renditions carry ONLY `type` and `url` - no width, no
+// height. Captured from a live story page; an earlier version of this fixture
+// invented dimensions, which made every test pass while the extension itself
+// reported the video as stream-only.
+const storyVid = (type, id) => ({
+  type,
+  url: `https://scontent.cdninstagram.com/o1/v/t16/f2/${id}_t${type}.mp4?efg=y`,
+});
+
 const storyItem = (id, { video = false } = {}) => ({
   id: `${id}_9`,
   pk: id,
@@ -166,7 +175,15 @@ const storyItem = (id, { video = false } = {}) => ({
   original_height: 1920,
   image_versions2: videoLadder(`90${id}`),
   ...(video
-    ? { video_versions: [vid(1080, 1920, 101, `91${id}`), vid(640, 1138, 103, `91${id}`)] }
+    ? {
+        is_dash_eligible: 1,
+        video_dash_manifest: "<MPD/>",
+        video_versions: [
+          storyVid(101, `91${id}`),
+          storyVid(102, `91${id}`),
+          storyVid(103, `91${id}`),
+        ],
+      }
     : { video_versions: null }),
   expiring_at: 1763217025,
   carousel_media: null,

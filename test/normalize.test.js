@@ -9,6 +9,7 @@ import {
   photoCarouselPost,
   mixedCarouselPost,
   unevenCarouselPost,
+  storyPage,
 } from "./fixtures/posts.js";
 
 const ok = (raw) => {
@@ -116,6 +117,20 @@ test("no duration is carried, because Instagram publishes none", () => {
 
   for (const item of ok(singleVideoPost()).items) {
     assert.equal(item.durationMs, undefined);
+  }
+});
+
+test("a story's video renditions publish no dimensions", () => {
+  // The fixture must keep omitting them. Inventing width and height here is
+  // precisely what hid the stream-only bug: the code read a field the live
+  // payload does not send, and every test agreed with it.
+  for (const tray of storyPage().reels_media) {
+    for (const item of tray.items) {
+      for (const rendition of item.video_versions ?? []) {
+        assert.deepEqual(Object.keys(rendition).sort(), ["type", "url"],
+          "captured shape is type and url, nothing else");
+      }
+    }
   }
 });
 

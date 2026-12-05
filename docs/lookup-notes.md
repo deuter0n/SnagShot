@@ -83,7 +83,9 @@ username from the tray and pass it down — `normalizeTray` in
 | `code` | the item | its identity, and so its filename |
 | `taken_at` | the item | read, not currently displayed |
 | `expiring_at` | the item | not used; stories vanish after 24 hours |
-| `image_versions2` / `video_versions` | the item | same shapes as a post |
+| `original_width` / `original_height` | the item | the size of EVERY video rendition |
+| `image_versions2` | the item | same shape as a post |
+| `video_versions` | the item | **only `type` and `url`** — see below |
 
 A story page carries trays for several users. `findStoryTray` selects by the
 username in the address and returns nothing when it is absent, rather than
@@ -92,6 +94,34 @@ person's stories.
 
 `/stories/highlights/<id>/` is a Highlight, a different surface this does not
 cover. Without an explicit rule it reads as a user named "highlights".
+
+### A story's video renditions carry no dimensions
+
+Captured from a live story page:
+
+```
+items[0]  media_type=2  is_dash_eligible=1  has_manifest=true
+          original_width=1080  original_height=1920
+          video_versions = [ {type:101, url}, {type:102, url}, {type:103, url} ]
+```
+
+That is the whole entry — **no `width`, no `height`**, where a post's
+`video_versions` carry both. Normalization discarded every one of them as
+unsized and the popup reported the story as "Stream only" while the files
+were sitting right there. The dimensions come from the item's own
+`original_width`/`original_height` instead.
+
+Two consequences:
+
+- All three renditions then tie on area, so `largestRendition` cannot rank
+  them. It keeps the earliest of a tie, which takes Instagram's own
+  best-first ordering as the ranking. `type` is **not** read: no capture has
+  established what its values mean, and guessing an ordering would quietly
+  pick the worse file. If a story ever saves at visibly poor quality, that is
+  the assumption to re-measure — compare the three URLs by `Content-Length`.
+- `test/fixtures/posts.js` must keep omitting those keys. It once invented
+  them, which is why the whole suite passed over a feature that did not work.
+  A test now asserts the fixture's entries hold `type` and `url` alone.
 
 ## Video
 

@@ -99,6 +99,34 @@ user to advance through them.
 
 ## ADDED Requirements
 
+### Requirement: A rendition without dimensions is sized from its item
+
+Where a source publishes a rendition without its pixel dimensions, the system
+SHALL take them from the item's own published dimensions rather than
+discarding the rendition. A rendition that exists and can be fetched SHALL NOT
+be reported as unavailable merely because it did not describe itself.
+
+Where several renditions of one item cannot be ranked by size, the system
+SHALL keep the source's own ordering rather than inferring a ranking from any
+other field.
+
+#### Scenario: A story's video is downloadable
+
+- **WHEN** a story whose video renditions carry no dimensions is looked up
+- **THEN** each rendition is returned, sized from the item's own dimensions
+- **AND** the item is offered for download rather than reported as
+  stream-only
+
+#### Scenario: An unsized video is shown at its true shape
+
+- **WHEN** a 9:16 story video with no rendition dimensions is displayed
+- **THEN** it is drawn at its true aspect rather than squared
+
+#### Scenario: Renditions that tie are left in the source's order
+
+- **WHEN** every rendition of an item reports the same dimensions
+- **THEN** the first the source listed is the one downloaded
+
 ### Requirement: The story tray named by the address is the one used
 
 A story page may carry trays for several users. The system SHALL use the tray

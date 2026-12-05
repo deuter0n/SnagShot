@@ -38,6 +38,11 @@ export const UNAVAILABLE_COPY = {
 
 /**
  * Largest rendition by pixel area.
+ *
+ * A tie keeps the EARLIER rendition, deliberately: where a source publishes
+ * several renditions without distinguishing their sizes, its own ordering is
+ * the only ranking there is. Do not make this `>=`.
+ *
  * @param {Rendition[]} renditions
  * @returns {Rendition|null}
  */
