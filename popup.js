@@ -7,7 +7,7 @@ import { replace } from "./src/dom.js";
 import { recognizePostUrl } from "./src/url.js";
 import { renderUnsupported, renderFailure, renderEmpty, renderLoading } from "./src/states.js";
 import { lookupPost, LOOKUP_ERROR } from "./src/lookup.js";
-import { normalizePost } from "./src/normalize.js";
+import { normalizePost, normalizeTray } from "./src/normalize.js";
 import { renderGrid, postSummary } from "./src/grid.js";
 import {
   emptySelection, toggle, toggleRange, selectAll, clearAll,
@@ -172,11 +172,11 @@ async function main() {
   // lookup is actually slow - which it is only when it falls back to fetching
   // the permalink.
   const slow = setTimeout(() => replace(content, renderLoading()), 180);
-  const found = await lookupPost(tab.id, recognized.shortcode, recognized.kind);
+  const found = await lookupPost(tab.id, recognized);
   clearTimeout(slow);
   console.log("[snagshot] lookup", {
     url: tab?.url,
-    shortcode: recognized.shortcode,
+    target: recognized.shortcode ?? recognized.username,
     kind: recognized.kind,
     ok: found.ok,
     reason: found.reason,
@@ -189,7 +189,9 @@ async function main() {
   for (const note of found.notes ?? []) console.log("[snagshot]  ·", note);
   if (!found.ok) return fail(found.reason);
 
-  const normalized = normalizePost(found.post);
+  const normalized = recognized.kind === "story"
+    ? normalizeTray(found.tray)
+    : normalizePost(found.post);
   if (!normalized.ok) return fail(LOOKUP_ERROR.UNREADABLE);
 
   post = normalized.post;

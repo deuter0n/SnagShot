@@ -88,7 +88,21 @@ function aspectOf(renditions, node) {
   return source.width / source.height;
 }
 
-function normalizeItem(node, index) {
+/**
+ * What this item is, independent of what it will be called.
+ *
+ * A post item is the Nth of a post, so its identity is the post's shortcode
+ * and its position. A story stands alone and already carries its own code.
+ * Giving both an identity is what keeps filenames and the already-downloaded
+ * record from having to know which kind they are holding.
+ */
+function identityOf(node, shortcode, index) {
+  // A story has no parent to be the Nth of, and carries its own code.
+  if (!shortcode) return String(node.code);
+  return `${shortcode}_${String(index).padStart(2, "0")}`;
+}
+
+function normalizeItem(node, index, { shortcode }) {
   const video = isVideo(node);
   const renditions = video
     ? renditionsFrom(node.video_versions, "mp4")
@@ -99,6 +113,7 @@ function normalizeItem(node, index) {
 
   return {
     index,
+    identity: identityOf(node, shortcode, index),
     kind: video ? "video" : "photo",
     renditions,
     max,
@@ -125,7 +140,8 @@ export function normalizePost(post) {
   // slides carry only a partial `user`.
   const slides = Array.isArray(post.carousel_media) ? post.carousel_media : null;
   const sources = slides && slides.length ? slides : [post];
-  const items = sources.map((node, i) => normalizeItem(node, i + 1));
+  const items = sources.map((node, i) =>
+    normalizeItem(node, i + 1, { shortcode: post.code }));
 
   if (!items.length) return { ok: false, reason: "unreadable" };
 
@@ -133,11 +149,45 @@ export function normalizePost(post) {
   return {
     ok: true,
     post: {
+      kind: "post",
       shortcode: post.code,
       author: post.user?.username ?? "unknown",
       takenAt: Number.isFinite(takenAtSeconds)
         ? new Date(takenAtSeconds * 1000)
         : null,
+      items,
+    },
+  };
+}
+
+/**
+ * A user's current stories.
+ *
+ * The author comes from the TRAY: a story item's `user` carries only numeric
+ * identifiers, so the item cannot name its own author. Items keep an index so
+ * they can be selected like any others, but their identity is their own code
+ * rather than a position, because a story is not the Nth of anything.
+ *
+ * @param {object} tray - a reels_media entry
+ * @returns {{ok: true, post: object} | {ok: false, reason: "unreadable"}}
+ */
+export function normalizeTray(tray) {
+  if (!tray || typeof tray !== "object" || !Array.isArray(tray.items)) {
+    return { ok: false, reason: "unreadable" };
+  }
+
+  const items = tray.items.map((node, i) =>
+    normalizeItem(node, i + 1, { shortcode: null }));
+
+  if (!items.length) return { ok: false, reason: "unreadable" };
+
+  return {
+    ok: true,
+    post: {
+      kind: "story",
+      shortcode: null,
+      author: tray.user?.username ?? "unknown",
+      takenAt: null,
       items,
     },
   };

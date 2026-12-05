@@ -1,0 +1,135 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Supported post URL recognition
+
+The system SHALL recognize Instagram permalink URLs of the form
+`/p/<shortcode>/`, `/reel/<shortcode>/` and `/reels/<shortcode>/`, and story
+addresses of the form `/stories/<username>/` and
+`/stories/<username>/<story_id>/`, as supported, and SHALL classify every
+other URL as unsupported. Recognition SHALL tolerate trailing path segments,
+query strings, and fragments.
+
+A story address names a user rather than a media item, so what recognition
+extracts from it is a username.
+
+#### Scenario: Post permalink is recognized
+
+- **WHEN** the active tab is at `https://www.instagram.com/p/ABC123/`
+- **THEN** the system identifies the URL as supported and extracts the
+  shortcode `ABC123`
+
+#### Scenario: Reel permalink is recognized
+
+- **WHEN** the active tab is at `https://www.instagram.com/reel/XYZ789/` or at
+  the same address spelled `/reels/`
+- **THEN** the system identifies the URL as supported and extracts the
+  shortcode `XYZ789`
+
+#### Scenario: Story address is recognized
+
+- **WHEN** the active tab is at `https://www.instagram.com/stories/someuser/`
+- **THEN** the system identifies the address as supported and extracts the
+  username `someuser`
+
+#### Scenario: Story address naming one story is recognized
+
+- **WHEN** the active tab is at
+  `https://www.instagram.com/stories/someuser/123456789/`
+- **THEN** the system identifies the address as supported and extracts the
+  same username as the bare story address
+
+#### Scenario: Query strings and fragments are tolerated
+
+- **WHEN** the active tab is at a post permalink carrying tracking query
+  parameters or a fragment
+- **THEN** the system still identifies it as supported and extracts the same
+  shortcode as the bare permalink
+
+#### Scenario: Non-permalink Instagram pages are unsupported
+
+- **WHEN** the active tab is at the Instagram feed, a profile page, or Explore
+- **THEN** the system reports the page as unsupported and does not attempt a
+  lookup
+
+#### Scenario: Non-Instagram pages are unsupported
+
+- **WHEN** the active tab is at any host other than Instagram
+- **THEN** the system reports the page as unsupported and does not attempt a
+  lookup
+
+### Requirement: Complete media item enumeration
+
+For a supported post URL, the system SHALL return every media item belonging to
+that post as an ordered list matching the post's own display order. Enumeration
+SHALL NOT depend on which carousel slide is currently visible and SHALL NOT
+require the user to advance the carousel.
+
+For a story address, the system SHALL return every story that user currently
+has published, in the order the tray presents them, without requiring the
+user to advance through them.
+
+#### Scenario: Single-media post
+
+- **WHEN** a post containing one photo is looked up
+- **THEN** the system returns exactly one media item
+
+#### Scenario: Carousel returns all slides
+
+- **WHEN** a post containing seven carousel slides is looked up
+- **THEN** the system returns seven media items in the post's display order
+
+#### Scenario: Slides not yet rendered are still returned
+
+- **WHEN** a carousel is looked up while only its first slide has been displayed
+- **THEN** the system returns every slide, including those never rendered on
+  screen
+
+#### Scenario: A story tray returns every current story
+
+- **WHEN** a story address is looked up for a user with five current stories
+- **THEN** the system returns five media items
+
+#### Scenario: Stories not yet advanced to are still returned
+
+- **WHEN** a story address is looked up while only the first story has played
+- **THEN** the system returns every story in the tray, including those never
+  shown
+
+## ADDED Requirements
+
+### Requirement: The story tray named by the address is the one used
+
+A story page may carry trays for several users. The system SHALL use the tray
+belonging to the username in the address, and SHALL NOT fall back to another
+user's tray when that one is absent.
+
+#### Scenario: The named user's tray is chosen
+
+- **WHEN** a story page carries trays for two users and the address names one
+  of them
+- **THEN** the system returns that user's stories
+
+#### Scenario: The named user has no tray on the page
+
+- **WHEN** a story page carries no tray for the user the address names
+- **THEN** the system reports that the stories could not be read
+- **AND** does not return another user's stories
+
+### Requirement: An item's author may come from its container
+
+Where a media item does not carry its author's username, the system SHALL
+take the author from the container the item belongs to. Story items carry only
+numeric user identifiers; the tray carries the username.
+
+#### Scenario: A story's author is taken from its tray
+
+- **WHEN** a story item is resolved
+- **THEN** its author is the username on the tray it belongs to
+- **AND** not a numeric identifier
+
+#### Scenario: A post's author is unaffected
+
+- **WHEN** a post item is resolved
+- **THEN** its author still comes from the post, as before

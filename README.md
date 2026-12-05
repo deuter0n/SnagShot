@@ -30,7 +30,7 @@ into a per-author folder.
   on screen the popup cannot tell which one you meant, so open the post first.
   Once it is open it works either way, whether you clicked through to it or
   loaded its address directly.
-- Stories and Highlights.
+- Highlights, which are a separate surface from stories.
 - Bulk download of an entire profile.
 - Video that Instagram only offers as an adaptive stream. Such items are
   marked unavailable rather than reassembled from segments.
@@ -48,8 +48,8 @@ icon on the SnagShot card.
 
 ## Use
 
-1. Open an Instagram post or reel. Clicking through from a feed or profile
-   works as well as opening its address directly.
+1. Open an Instagram post, reel, or someone's stories. Clicking through from
+   a feed or profile works as well as opening the address directly.
 2. Click the SnagShot icon.
 3. Tick the items you want. The two buttons at the bottom left select all and
    none; **shift-click** picks a run of items in one go.
@@ -63,7 +63,8 @@ ig_someuser_A1b2C3d4E5f_01.jpg
 ```
 
 The shortcode is the post's own identifier, so a file on disk points straight
-back at `instagram.com/p/A1b2C3d4E5f/`. The order is the item's position in the
+back at `instagram.com/p/A1b2C3d4E5f/`. A story is named from its own code
+with no position, since a story is not the third of anything. The order is the item's position in the
 carousel, zero-padded. No date appears in the name: the shortcode identifies
 the post exactly, and a timestamp would only raise the question of which
 timezone it was in. The trade-off is that names do not sort by date.

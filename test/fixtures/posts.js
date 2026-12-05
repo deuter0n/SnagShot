@@ -138,3 +138,60 @@ export const unevenCarouselPost = () => {
   post.carousel_media[2].image_versions2 = { candidates: [img(640, 640), img(320, 320)] };
   return post;
 };
+
+/** A carousel of n photo slides, for order and padding checks. */
+export const carouselOf = (n) =>
+  base({
+    media_type: 8,
+    carousel_media_count: n,
+    image_versions2: imageLadder(),
+    video_versions: null,
+    carousel_media: Array.from({ length: n }, (_, i) => photoSlide(String(i + 1))),
+  });
+
+// --- stories -------------------------------------------------------------
+//
+// Shaped from a live story page: the payload sits under
+// xdt_api__v1__feed__reels_media as reels_media[].items[]. A story item
+// carries its own `code` and `taken_at`, but its `user` holds only numeric
+// identifiers - the USERNAME is on the tray, not on the item.
+
+const storyItem = (id, { video = false } = {}) => ({
+  id: `${id}_9`,
+  pk: id,
+  code: `S${id}xyz`,
+  taken_at: 1763130625,
+  media_type: video ? 2 : 1,
+  original_width: 1080,
+  original_height: 1920,
+  image_versions2: videoLadder(`90${id}`),
+  ...(video
+    ? { video_versions: [vid(1080, 1920, 101, `91${id}`), vid(640, 1138, 103, `91${id}`)] }
+    : { video_versions: null }),
+  expiring_at: 1763217025,
+  carousel_media: null,
+  // Numeric only: no username here.
+  user: { pk: "9", id: "9", instagram_pk: "9" },
+});
+
+const tray = (username, items) => ({
+  id: `tray_${username}`,
+  reel_type: "user_reel",
+  user: { pk: "9", id: "9", username },
+  items,
+  seen: null,
+  title: null,
+});
+
+/** One user's tray: three photos and a video. */
+export const storyTray = (username = "someuser") =>
+  tray(username, [
+    storyItem("101"), storyItem("102"),
+    storyItem("103", { video: true }), storyItem("104"),
+  ]);
+
+/** What a story page carries: several users' trays. */
+export const storyPage = () => ({
+  reels_media: [storyTray("someuser"), tray("otheruser", [storyItem("201")])],
+  unviewable_authors_infos: [],
+});

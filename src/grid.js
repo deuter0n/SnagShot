@@ -155,9 +155,14 @@ function plural(n, word) {
  * back with nothing to download; seeing that a post contains any primes the
  * reader for an unavailable cell further down.
  */
-function describeContents(items) {
+function describeContents(items, isStory) {
   const photos = items.filter((item) => item.kind === "photo").length;
   const videos = items.length - photos;
+
+  // Stories are labelled as such: "4 photos" reads identically for a
+  // four-slide carousel and for four separate stories, and they behave
+  // differently - the stories expire, the carousel does not.
+  if (isStory) return plural(items.length, "story").replace("storys", "stories");
 
   const parts = [];
   if (photos) parts.push(plural(photos, "photo"));
@@ -173,6 +178,6 @@ function describeContents(items) {
 export function postSummary(post) {
   return {
     author: `@${post.author}`,
-    count: describeContents(post.items),
+    count: describeContents(post.items, post.kind === "story"),
   };
 }

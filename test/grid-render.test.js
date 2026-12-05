@@ -142,3 +142,38 @@ test("shift-clicking a selected item asks to clear the range", () => {
 
   assert.deepEqual(calls.at(-1), [3, false]);
 });
+
+// --- a story tray renders like any other set of items -------------------
+
+test("a story tray renders one cell per story", async () => {
+  const { normalizeTray } = await import("../src/normalize.js");
+  const { storyTray } = await import("./fixtures/posts.js");
+  const tray = normalizeTray(storyTray()).post;
+
+  const grid = render(tray);
+
+  assert.equal(byClass(grid, "cell").length, 4);
+  assert.equal(byClass(grid, "cell-bar").length, 4);
+  assert.equal(byTag(grid, "img").length, 4, "each story has a poster");
+});
+
+test("a story cell shows its dimensions and served format", async () => {
+  const { normalizeTray } = await import("../src/normalize.js");
+  const { storyTray } = await import("./fixtures/posts.js");
+  const tray = normalizeTray(storyTray()).post;
+
+  const [photo, , video] = byClass(render(tray), "cell-bar");
+  assert.match(textOf(photo), /1080x1920/);
+  assert.match(textOf(photo), /jpg/);
+  assert.match(textOf(video), /mp4/);
+});
+
+test("stories are selectable like any other item", async () => {
+  const { normalizeTray } = await import("../src/normalize.js");
+  const { storyTray } = await import("./fixtures/posts.js");
+  const tray = normalizeTray(storyTray()).post;
+
+  const grid = render(tray, { selected: new Set([2]) });
+  assert.equal(byTag(grid, "input").length, 4);
+  assert.equal(byTag(grid, "input").filter((i) => i.attrs.checked).length, 1);
+});

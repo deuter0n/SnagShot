@@ -60,6 +60,39 @@ Fields SnagShot actually reads. Everything else is ignored.
 | `image_versions2.candidates` | array | `{url, width, height}`, ~13 entries, largest first |
 | `video_versions` | array | `{url, width, height, type}`, ~4 entries. **Null on a carousel parent**, populated on video slides |
 
+## Stories
+
+A cold-loaded `instagram.com/stories/<username>/` page inlines its own payload
+under **`xdt_api__v1__feed__reels_media`**, in the same wrapper the post pages
+use. The same walk finds it; no second parser, and no network request.
+
+```
+reels_media[]            one entry per user - the page carries several
+  ├── user.username      the USERNAME lives here, on the tray
+  └── items[]            each a story, each with its own `code`
+```
+
+The field that catches people out: a story **item**'s `user` holds only
+`pk`, `id` and `instagram_pk`. It cannot name its own author. Take the
+username from the tray and pass it down — `normalizeTray` in
+`src/normalize.js` does this.
+
+| Field | Where | Used for |
+|---|---|---|
+| `user.username` | the **tray** | the author, and choosing which tray |
+| `code` | the item | its identity, and so its filename |
+| `taken_at` | the item | read, not currently displayed |
+| `expiring_at` | the item | not used; stories vanish after 24 hours |
+| `image_versions2` / `video_versions` | the item | same shapes as a post |
+
+A story page carries trays for several users. `findStoryTray` selects by the
+username in the address and returns nothing when it is absent, rather than
+falling back to the first tray present — which would hand back a different
+person's stories.
+
+`/stories/highlights/<id>/` is a Highlight, a different surface this does not
+cover. Without an explicit rule it reads as a user named "highlights".
+
 ## Video
 
 `video_versions` holds complete, directly downloadable files. `is_dash_eligible`
@@ -135,3 +168,10 @@ lookup fails. A fallback would quietly return the downscaled copies the tool
 exists to avoid, and the failure would go unnoticed until a folder of files
 turned out to be 640px. A loud failure is the intended behavior. See
 `design.md` — "Fail loudly; no silent degradation".
+
+## The already-downloaded record changed keys
+
+It was keyed on `<shortcode>#<index>`; it is now keyed on an item's
+`identity` — a post item's shortcode and position, or a story's own code.
+Marks saved under the old scheme stop matching, so previously saved items
+appear unsaved once. The record is a convenience, not data.

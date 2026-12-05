@@ -8,6 +8,48 @@
 // must be SELF-CONTAINED: it is serialized to run in the page and keeps no
 // closure over this module. Do not factor helpers out of it.
 
+/**
+ * Find a user's story tray in a parsed story payload.
+ *
+ * Pure, so the selection rule can be tested. A story page carries trays for
+ * several users - the one being viewed and whoever is next - so the tray is
+ * chosen by the username in the address. Falling back to the first tray
+ * present would hand back a different person's stories.
+ *
+ * @param {object} root - a parsed inline payload
+ * @param {string} username
+ * @returns {object|null} the matching tray
+ */
+export function findStoryTray(root, username) {
+  const wanted = String(username).toLowerCase();
+  let found = null;
+  const seen = new Set();
+
+  const walk = (node, depth) => {
+    if (found || !node || typeof node !== "object" || depth > 40) return;
+    if (seen.has(node)) return;
+    seen.add(node);
+
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child, depth + 1);
+      return;
+    }
+
+    if (Array.isArray(node.reels_media)) {
+      for (const tray of node.reels_media) {
+        if (tray?.user?.username?.toLowerCase() === wanted && Array.isArray(tray.items)) {
+          found = tray;
+          return;
+        }
+      }
+    }
+    for (const key of Object.keys(node)) walk(node[key], depth + 1);
+  };
+
+  walk(root, 0);
+  return found;
+}
+
 /** Classified failure reasons. The popup renders a distinct state per reason. */
 export const LOOKUP_ERROR = {
   AUTH: "auth",
@@ -28,6 +70,64 @@ export const LOOKUP_ERROR = {
  * @param {string} shortcode
  * @returns {{ok: true, post: object} | {ok: false, reason: string}}
  */
+/**
+ * Runs in the page. Finds a user's story tray in the inlined payload.
+ *
+ * Self-contained for the same reason extractPostPayload is: it is serialized
+ * to run in the page and keeps no closure over this module.
+ */
+async function extractStoryPayload(username) {
+  const notes = [];
+  const wanted = String(username).toLowerCase();
+  const seen = new Set();
+  let tray = null;
+
+  const walk = (node, depth) => {
+    if (tray || !node || typeof node !== "object" || depth > 40) return;
+    if (seen.has(node)) return;
+    seen.add(node);
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child, depth + 1);
+      return;
+    }
+    if (Array.isArray(node.reels_media)) {
+      for (const candidate of node.reels_media) {
+        if (candidate?.user?.username?.toLowerCase() === wanted
+            && Array.isArray(candidate.items)) {
+          tray = candidate;
+          return;
+        }
+      }
+    }
+    for (const key of Object.keys(node)) walk(node[key], depth + 1);
+  };
+
+  let sawPayload = false;
+  let trays = 0;
+  for (const script of document.scripts) {
+    const text = script.textContent || "";
+    if (!/reels_media/.test(text)) continue;
+    sawPayload = true;
+    try {
+      const parsed = JSON.parse(text);
+      trays += (JSON.stringify(parsed).match(/"reels_media"/g) || []).length;
+      walk(parsed, 0);
+    } catch {
+      // Not whole-JSON; other scripts may still parse.
+    }
+  }
+
+  notes.push(`stories: payload ${sawPayload ? "present" : "absent"}, `
+    + `tray for @${username} ${tray ? "found" : "not found"}`);
+
+  if (tray) return { notes, ok: true, tray, complete: true, source: "document" };
+
+  const signedOut = document.querySelector('input[name="username"]') !== null;
+  if (signedOut || !sawPayload) return { notes, ok: false, reason: "auth" };
+  return { notes, ok: false, reason: "unreadable" };
+}
+
+
 async function extractPostPayload(shortcode, kind) {
   const MEDIA_HINT = /image_versions2|video_versions|carousel_media/;
 
@@ -178,18 +278,18 @@ async function extractPostPayload(shortcode, kind) {
 
 
 /**
- * Ask the active tab for its post data.
+ * Ask the active tab for its media.
  * @param {number} tabId
- * @param {string} shortcode
- * @param {"post"|"reel"} kind
+ * @param {object} address - the result of recognizePostUrl
  */
-export async function lookupPost(tabId, shortcode, kind) {
+export async function lookupPost(tabId, address) {
+  const story = address.kind === "story";
   let frames;
   try {
     frames = await chrome.scripting.executeScript({
       target: { tabId },
-      func: extractPostPayload,
-      args: [shortcode, kind],
+      func: story ? extractStoryPayload : extractPostPayload,
+      args: story ? [address.username] : [address.shortcode, address.kind],
     });
   } catch {
     return { ok: false, reason: LOOKUP_ERROR.TRANSPORT };

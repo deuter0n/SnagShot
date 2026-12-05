@@ -42,8 +42,12 @@ popup.js ──► lookup.js ──► normalize.js ──► MediaItem ──�
   the background worker the instant a transfer begins.
 - **Dispatch downloads in one synchronous burst.** The popup can close at any
   moment, and anything after an `await` would never run.
-- **The already-downloaded record is keyed on `shortcode#index`**, not on the
-  filename. It is a fact about the item, not about what it was called.
+- **Every item carries an `identity`** — a post item's shortcode and position,
+  a story's own code. Filenames and the already-downloaded record are both
+  built from it, which is why neither has to know which kind it is holding.
+  Do not reintroduce a branch on kind in `naming.js` or `media.js`.
+- **A story's author comes from its tray, never from the item.** A story
+  item's `user` holds only numeric ids.
 
 ## Facts measured against the live site
 
@@ -67,6 +71,12 @@ principles — and do not assume the opposite without re-measuring.
   portrait photo as a landscape thumbnail.
 - **The URL's shortcode is not always the media's `code`.** Tokens of 39
   characters have been seen where `code` is ~11.
+- **Story pages inline their own payload**, under
+  `xdt_api__v1__feed__reels_media`, in the same wrapper posts use. No second
+  parser and no fetch needed. A page carries trays for several users, so the
+  tray is chosen by the username in the address — never the first one found.
+- **`/stories/highlights/<id>/` is a Highlight**, not a user named
+  "highlights". It is a separate surface and is out of scope.
 
 ## Testing
 

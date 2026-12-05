@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 
 import { fileNameFor, downloadPathFor, ROOT_FOLDER } from "../src/naming.js";
 import { normalizePost } from "../src/normalize.js";
-import { singlePhotoPost, singleVideoPost, mixedCarouselPost } from "./fixtures/posts.js";
+import {
+  singlePhotoPost, singleVideoPost, mixedCarouselPost, carouselOf,
+} from "./fixtures/posts.js";
 
 const post = (raw) => normalizePost(raw).post;
 
@@ -25,10 +27,12 @@ test("Scenario: Name encodes post and position", () => {
 });
 
 test("carousel order is zero-padded so files sort in post order", () => {
-  const p = post(mixedCarouselPost());
-  const many = Array.from({ length: 12 }, (_, i) => ({ ...p.items[0], index: i + 1 }));
-  const names = many.map((i) => fileNameFor(p, i));
+  // Normalized from a real 12-slide fixture rather than hand-built: an item's
+  // identity and its index must come from the same place, or they drift.
+  const p = post(carouselOf(12));
+  const names = p.items.map((item) => fileNameFor(p, item));
 
+  assert.equal(names.length, 12);
   assert.deepEqual([...names].sort(), names, "lexical order must equal post order");
   assert.match(names[0], /_01\./);
   assert.match(names[11], /_12\./);

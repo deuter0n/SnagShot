@@ -71,7 +71,6 @@ test("Scenario: Non-permalink Instagram pages are unsupported", async (t) => {
     profile: "https://www.instagram.com/someuser/",
     explore: "https://www.instagram.com/explore/",
     "saved collection": "https://www.instagram.com/someuser/saved/",
-    "stories (out of scope)": "https://www.instagram.com/stories/someuser/123/",
     "permalink with no shortcode": "https://www.instagram.com/p/",
   };
 
@@ -122,3 +121,61 @@ test("Scenario: Non-Instagram pages are unsupported", async (t) => {
   });
 });
 
+
+// --- story addresses ----------------------------------------------------
+
+test("Scenario: Story address is recognized", () => {
+  assert.deepEqual(recognizePostUrl("https://www.instagram.com/stories/someuser/"), {
+    supported: true,
+    kind: "story",
+    username: "someuser",
+  });
+});
+
+test("Scenario: Story address naming one story is recognized", async (t) => {
+  // Both forms resolve to the whole tray; the id is recognised then dropped.
+  const bare = recognizePostUrl("https://www.instagram.com/stories/someuser/");
+  for (const href of [
+    "https://www.instagram.com/stories/someuser/3511122233344455566/",
+    "https://www.instagram.com/stories/someuser/3511122233344455566/?igsh=abc",
+  ]) {
+    await t.test(href.slice(30), () => {
+      assert.deepEqual(recognizePostUrl(href), bare);
+    });
+  }
+});
+
+test("a story address carries a username, never a shortcode", () => {
+  const result = recognizePostUrl("https://www.instagram.com/stories/someuser/");
+  assert.equal(result.shortcode, undefined, "a username must not masquerade as a shortcode");
+  assert.equal(result.username, "someuser");
+});
+
+test("a post address still carries a shortcode, never a username", () => {
+  const result = recognizePostUrl("https://www.instagram.com/p/ABC123/");
+  assert.equal(result.username, undefined);
+  assert.equal(result.shortcode, "ABC123");
+});
+
+test("Highlights are not stories", async (t) => {
+  // /stories/highlights/<id>/ is a different surface, and without an explicit
+  // rule it would read as a user named "highlights".
+  for (const href of [
+    "https://www.instagram.com/stories/highlights/17900000000000000/",
+    "https://www.instagram.com/stories/Highlights/17900000000000000/",
+  ]) {
+    await t.test(href.slice(30), () => {
+      assert.deepEqual(recognizePostUrl(href), {
+        supported: false,
+        reason: UNSUPPORTED.NOT_A_POST,
+      });
+    });
+  }
+});
+
+test("a bare /stories/ path names no user", () => {
+  assert.deepEqual(recognizePostUrl("https://www.instagram.com/stories/"), {
+    supported: false,
+    reason: UNSUPPORTED.NOT_A_POST,
+  });
+});

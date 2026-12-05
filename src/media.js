@@ -58,11 +58,10 @@ export function isAvailable(item) {
 /**
  * A media item's identity within its post.
  *
- * Deliberately independent of the filename: names carry a local timestamp, so
- * the same item saved in two timezones would be two different names. Whether
- * something has already been downloaded is a fact about the item, not about
- * what it was called.
+ * Deliberately independent of the filename. Whether something has already
+ * been downloaded is a fact about the item, not about what it was called, so
+ * a change to the naming scheme must not invalidate the record.
  */
 export function itemKey(post, item) {
-  return `${post.shortcode}#${item.index}`;
+  return item.identity;
 }

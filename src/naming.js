@@ -4,7 +4,10 @@
 // file naming", "Download folder organization", "File extension matches
 // rendition format".
 //
-//     SnagShot/ig_<username>_<shortcode>_<NN>.<ext>
+//     SnagShot/ig_<username>_<identity>.<ext>
+//
+// where identity is a post's shortcode and the item's position, or a story's
+// own code - see identityOf in src/normalize.js.
 
 /** Everything SnagShot saves lives under this folder in Downloads. */
 export const ROOT_FOLDER = "SnagShot";
@@ -47,9 +50,9 @@ function orderOf(index) {
  */
 export function fileNameFor(post, item) {
   const author = sanitizeSegment(post.author, UNKNOWN_AUTHOR);
-  const shortcode = sanitizeSegment(post.shortcode, "post");
+  const identity = sanitizeSegment(item.identity, "item");
   const extension = sanitizeSegment(item.max?.format, "bin").toLowerCase();
-  return `ig_${author}_${shortcode}_${orderOf(item.index)}.${extension}`;
+  return `ig_${author}_${identity}.${extension}`;
 }
 
 /**
