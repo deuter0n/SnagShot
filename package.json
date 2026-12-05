@@ -1,0 +1,11 @@
+{
+  "name": "snagshot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension for saving Instagram post media at maximum rendition.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "GPL-3.0-or-later"
+}

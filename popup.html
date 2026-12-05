@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SnagShot</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand-row">
+      <!-- The mark without its field: inside the popup the dark header is the
+           field, so the icon's own black square would only add a seam.
+           viewBox is cropped to the ink, so the gap beside it is a true gap. -->
+      <svg class="mark-glyph" width="13.7" height="14" viewBox="2.3 2.05 11.4 11.65"
+           fill="none" aria-hidden="true">
+        <path d="M3.84 3.6 8 7.28l4.16-3.68" stroke="var(--chrome-text)"
+              stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M3.84 8.48 8 12.16l4.16-3.68" stroke="var(--accent)"
+              stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1 class="brand">SnagShot</h1>
+    </div>
+
+    <p class="context" id="post-context" hidden>
+      <span id="post-author"></span>
+      <span class="count" id="post-count"></span>
+    </p>
+  </header>
+
+  <main class="content" id="content"></main>
+
+  <footer class="footer" id="footer" hidden>
+    <div class="bulk">
+      <!-- A 2x2 of tiles, solid and hollow: the shape of the grid these act
+           on, rather than an abstract checkbox. Icon-only, so each carries
+           its name for screen readers and on hover. -->
+      <button type="button" id="select-all" class="ghost ghost--icon"
+              title="Select all" aria-label="Select all">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="0" y="0" width="5" height="5" rx="1" fill="currentColor"/><rect x="7" y="0" width="5" height="5" rx="1" fill="currentColor"/><rect x="0" y="7" width="5" height="5" rx="1" fill="currentColor"/><rect x="7" y="7" width="5" height="5" rx="1" fill="currentColor"/></svg>
+      </button>
+      <button type="button" id="clear-all" class="ghost ghost--icon"
+              title="Select none" aria-label="Select none">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><rect x="0.6" y="0.6" width="3.8" height="3.8" rx="0.8" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="7.6" y="0.6" width="3.8" height="3.8" rx="0.8" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="0.6" y="7.6" width="3.8" height="3.8" rx="0.8" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="7.6" y="7.6" width="3.8" height="3.8" rx="0.8" stroke="currentColor" stroke-width="1.2" fill="none"/></svg>
+      </button>
+    </div>
+    <button type="button" id="download" class="primary" disabled>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+        <path d="M6 1.4v6.2M3.3 5.1 6 7.8l2.7-2.7" stroke="currentColor"
+              stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M2.2 10.2h7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+      <span id="download-label">Download</span>
+    </button>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

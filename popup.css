@@ -1,0 +1,386 @@
+/* SnagShot — proof sheet.
+ *
+ * Dark chrome top and bottom, a light sheet between. Photos are judged
+ * against a neutral light ground, the way proofing is done; the dark
+ * bookends stop the panel dissolving into Instagram's white page behind it.
+ *
+ * The accent means exactly one thing anywhere in the interface: this is
+ * actionable. Nothing else carries colour - which is why an item that cannot
+ * be downloaded is grey.
+ */
+
+:root {
+  --chrome: #1a1b1d;
+  --chrome-text: #f7f7f8;
+  --chrome-muted: #a8aeb5;
+  --chrome-faint: #80868e;
+
+  --sheet: #f7f7f8;
+  --ink: #1a1b1d;
+  --muted: #6b7076;
+  --faint: #9aa0a6;
+  --rule: #e3e4e6;
+  --rule-strong: #c3c6ca;
+  --placeholder: #e8e8ea;
+
+  --accent: #e2590b;
+  --accent-lift: #f2650f;
+
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+
+body {
+  width: 400px;
+  max-height: 580px;
+  display: flex;
+  flex-direction: column;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 12px/1.45 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- header ---- */
+
+.header {
+  flex: none;
+  padding: 14px 16px 12px;
+  background: var(--chrome);
+  color: var(--chrome-text);
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Nudged against the wordmark's optical centre, not its box centre. */
+.mark-glyph {
+  flex: none;
+  display: block;
+  transform: translateY(1px);
+}
+
+.brand {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+
+/* Identity on the row above, content on this one: each row does one job. */
+.context {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--chrome-muted);
+}
+
+.count {
+  font: 10px/1 var(--mono);
+  color: var(--chrome-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- sheet ---- */
+
+.content {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Trimmed from 16 to buy width back for the fourth column. */
+  padding: 13px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: start;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The frame and its data strip are one object, so the outline belongs to the
+   cell rather than to the image. The checkbox lives inside the frame, so a
+   sibling selector cannot reach up here - :has() can. */
+.cell {
+  min-width: 0;
+  box-shadow: 0 0 0 1px var(--rule);
+  transition: box-shadow 100ms ease-out;
+}
+
+.cell:hover { box-shadow: 0 0 0 1px var(--rule-strong); }
+
+.cell:has(.frame-input:checked) { box-shadow: 0 0 0 2px var(--accent); }
+
+.cell:has(.frame-input:focus-visible) {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px var(--ink);
+}
+
+/* ---- one frame ---- */
+
+.frame {
+  display: block;
+  position: relative;
+  cursor: pointer;
+}
+
+.frame--locked { cursor: default; }
+
+/* Kept in the accessibility tree and the tab order; drawn by .mark. */
+.frame-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.thumb {
+  position: relative;
+  overflow: hidden;
+  background: var(--placeholder);
+}
+
+.cell-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cell-img--missing {
+  background: repeating-linear-gradient(45deg,
+    var(--placeholder), var(--placeholder) 5px,
+    #dcdde0 5px, #dcdde0 10px);
+}
+
+/* ---- selection mark ---- */
+
+.mark {
+  position: absolute;
+  z-index: 2;
+  top: 5px;
+  left: 5px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  background: rgba(26, 27, 29, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 100ms ease-out, border-color 100ms ease-out;
+}
+
+/* Centred by the flex parent, so the rotation cannot drift it off. */
+.tick {
+  width: 3px;
+  height: 7px;
+  border: solid var(--ink);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  margin-top: -1.5px;
+  opacity: 0;
+}
+
+.frame:hover .mark { background: rgba(26, 27, 29, 0.5); }
+
+.frame-input:checked ~ .mark {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Dark on the accent, which this orange carries better than white does;
+   the saved mark's tick is white on ink. */
+.frame-input:checked ~ .mark .tick {
+  border-color: var(--ink);
+  opacity: 1;
+}
+
+/* An item already on disk: done, not broken. Deliberately unlike the grey
+   slashed circle, which means the opposite. */
+.frame--saved {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.cell--saved .thumb { opacity: 0.55; }
+.cell--saved:hover .thumb { opacity: 0.8; }
+.cell--saved .cell-bar { color: var(--faint); }
+
+.mark--saved {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.mark--saved .tick {
+  border-color: #fff;
+  opacity: 1;
+}
+
+/* ---- annotation beneath each frame ---- */
+
+/* Flush under the frame, so image and data read as one object. Dark, which
+   ties each tile to the chrome above and below it. */
+.cell-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  background: var(--ink);
+  color: #e8e9ea;
+  /* 9px, because "1080x1350 jpg" does not fit an 86px tile at 10. */
+  font: 9px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-format { color: #8e949b; }
+
+.cell-bar--muted { color: #a0a6ac; }
+
+.cell-bar svg { flex: none; }
+
+.cell--unavailable .thumb { opacity: 0.42; }
+
+/* ---- states ---- */
+
+.state { padding: 36px 22px 40px; text-align: center; }
+
+.state-glyph {
+  display: block;
+  margin: 0 auto 13px;
+  color: var(--faint);
+}
+
+.state-title {
+  margin: 0 0 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.state-body {
+  margin: 0 auto;
+  max-width: 30ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Last and quietest: the person who sees this is the one who fixes it. */
+.state-aside {
+  margin: 12px 0 0;
+  font: 10px/1 var(--mono);
+  color: var(--faint);
+}
+
+.spinner {
+  width: 22px;
+  height: 22px;
+  margin: 0 auto 13px;
+  border: 2px solid var(--rule);
+  /* Ink, not the accent: the accent means "you can act on this". */
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---- footer ---- */
+
+.footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--chrome);
+}
+
+.bulk { display: flex; gap: 2px; }
+
+button {
+  font: inherit;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ghost {
+  background: transparent;
+  color: var(--chrome-muted);
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
+.ghost:hover { color: var(--chrome-text); background: rgba(255, 255, 255, 0.08); }
+
+/* Square, so the two sit as a matched pair rather than as odd-width pills. */
+.ghost--icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}
+
+.ghost svg { display: block; }
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 12px;
+  padding: 7px 13px;
+}
+
+.primary:hover { background: var(--accent-lift); }
+
+.primary:disabled {
+  background: transparent;
+  color: var(--chrome-faint);
+  box-shadow: inset 0 0 0 1px #33363a;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--chrome-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+
+  /* A static ring still reads as "working"; it just stops moving. */
+  .spinner {
+    animation: none;
+    border-top-color: var(--muted);
+  }
+}

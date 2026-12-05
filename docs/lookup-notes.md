@@ -1,0 +1,137 @@
+# Lookup notes
+
+What to read when SnagShot stops finding media.
+
+## The one file that breaks
+
+**`src/lookup.js`** — specifically `extractPostPayload()`, which runs inside the
+page and finds the post node.
+
+**`src/normalize.js`** — maps that node onto SnagShot's own shape.
+
+Nothing else in the extension knows a single Instagram key name. If the popup
+says it could not read the post, the fault is in one of these two files and
+nowhere else. The grid, selection, naming and download code operate only on the
+normalized shape defined in `src/media.js`, which Instagram cannot change.
+
+## Where the data lives
+
+On a cold load of a permalink, the post's data is **embedded in the HTML
+document**, inside an inline `<script>`. No network request is made for it.
+This is why the extension reads the document rather than intercepting traffic.
+
+A post opened from a feed or profile is different. The address bar shows a
+permalink but the document never reloads, and - measured, not assumed - that
+document inlines **no post data at all**: the scan finds zero post nodes. So
+the lookup falls back to fetching the permalink's own HTML and runs the same
+walk over that. The fetch returns the server-rendered payload, so both routes
+end at the same parser.
+
+Observed wrapper path, for orientation only:
+
+```
+require[0][3][0].__bbox.require[0][3][1].__bbox.result.data
+  .xdt_api__v1__media__shortcode__web_info.items[0]
+```
+
+**Do not hard-code this path.** It is Meta module-loader bookkeeping, differs
+per query and per deploy, and will break long before the media shape does. The
+lookup deep-walks the parsed payload instead, searching for a node that has a
+`code` string plus one of `image_versions2`, `video_versions` or
+`carousel_media`. When several match (a profile page carries many posts), the
+one whose `code` equals the URL's shortcode wins.
+
+Note the query name differs by surface. A permalink yields
+`xdt_api__v1__media__shortcode__web_info`; a profile page yields
+`xdt_api__v1__profile_timeline.profile_grid_items`. Searching by shape rather
+than path means both work without special-casing.
+
+## The post node
+
+Fields SnagShot actually reads. Everything else is ignored.
+
+| Field | Type | Used for |
+|---|---|---|
+| `code` | string | the shortcode; matched against the URL |
+| `taken_at` | number | Unix **seconds**, multiply by 1000 |
+| `user.username` | string | author — **only on the post**, slides carry a partial `user` with no username |
+| `media_type` | number | 1 photo, 2 video, 8 carousel |
+| `carousel_media` | array | one entry per slide; absent for single-media posts |
+| `image_versions2.candidates` | array | `{url, width, height}`, ~13 entries, largest first |
+| `video_versions` | array | `{url, width, height, type}`, ~4 entries. **Null on a carousel parent**, populated on video slides |
+
+## Video
+
+`video_versions` holds complete, directly downloadable files. `is_dash_eligible`
+and `video_dash_manifest` sit beside it and are **deliberately ignored** — the
+design rules out assembling video from segments. A video item with no
+`video_versions` is marked unavailable rather than reconstructed.
+
+If a future Instagram drops `video_versions` and leaves only the manifest, the
+correct response is for video to report unavailable. Do not add a muxer.
+
+## There is no duration
+
+Instagram publishes no playback duration for video - not on a reel, not on a
+carousel slide, not under any key. A scan for anything duration-shaped across
+both found nothing.
+
+An earlier version read `video_duration` and showed a time when present. The
+field never arrives, and the fixture invented the key to make its tests pass.
+Do not add it back without a capture that actually contains it.
+
+## Re-capturing the shape
+
+When something breaks, cold-load a permalink in a fresh tab (new tab, paste the
+URL, Enter — do not click through from a feed or profile) and run this in the
+DevTools console. It prints key names and value types only, never values.
+
+```js
+(() => {
+  const MEDIA = /image_versions2|video_versions|carousel_media/;
+  const KEY = /^(image_versions2|video_versions|carousel_media)$/;
+  const script = [...document.scripts].find((s) => MEDIA.test(s.textContent || ""));
+  if (!script) return console.log("no inline script with media keys");
+  let root;
+  try { root = JSON.parse(script.textContent); }
+  catch (e) { return console.log("not parseable as JSON:", e.message); }
+
+  const hits = [];
+  (function walk(n, path) {
+    if (!n || typeof n !== "object" || path.length > 40) return;
+    if (Array.isArray(n)) return n.forEach((v, i) => walk(v, [...path, i]));
+    for (const k of Object.keys(n)) {
+      if (KEY.test(k)) hits.push([...path, k]);
+      walk(n[k], [...path, k]);
+    }
+  })(root, []);
+
+  const at = (p) => p.reduce((o, k) => o?.[k], root);
+  const skel = (v, d = 0) => {
+    if (d > 5) return "…";
+    if (Array.isArray(v)) return v.length ? [skel(v[0], d + 1), `…${v.length} items`] : [];
+    if (v && typeof v === "object")
+      return Object.fromEntries(Object.keys(v).map((k) => [k, skel(v[k], d + 1)]));
+    return typeof v;
+  };
+
+  console.log(`media key paths found: ${hits.length}`);
+  hits.slice(0, 6).forEach((p) => console.log("  " + p.join(".")));
+  if (!hits.length) return;
+  const itemPath = hits[0].slice(0, -1);
+  console.log("MEDIA ITEM @ " + itemPath.join("."));
+  console.log(JSON.stringify(skel(at(itemPath)), null, 1));
+})();
+```
+
+Then update the fixtures in `test/fixtures/posts.js` to match and run
+`npm test`. The fixtures are structurally faithful to a real capture but carry
+invented URLs and usernames; keep it that way.
+
+## Why there is no fallback
+
+The extension does not fall back to scraping rendered `<img>` elements when the
+lookup fails. A fallback would quietly return the downscaled copies the tool
+exists to avoid, and the failure would go unnoticed until a folder of files
+turned out to be 640px. A loud failure is the intended behavior. See
+`design.md` — "Fail loudly; no silent degradation".
