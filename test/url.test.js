@@ -160,6 +160,9 @@ test("a post address still carries a shortcode, never a username", () => {
 test("Highlights are not stories", async (t) => {
   // /stories/highlights/<id>/ is a different surface, and without an explicit
   // rule it would read as a user named "highlights".
+  //
+  // Its own reason, not NOT_A_POST: someone looking at a Highlight is already
+  // on a stories page, so "open a post or stories" would be no help at all.
   for (const href of [
     "https://www.instagram.com/stories/highlights/17900000000000000/",
     "https://www.instagram.com/stories/Highlights/17900000000000000/",
@@ -167,7 +170,7 @@ test("Highlights are not stories", async (t) => {
     await t.test(href.slice(30), () => {
       assert.deepEqual(recognizePostUrl(href), {
         supported: false,
-        reason: UNSUPPORTED.NOT_A_POST,
+        reason: UNSUPPORTED.HIGHLIGHT,
       });
     });
   }

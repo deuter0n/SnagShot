@@ -88,6 +88,23 @@ username.
       mean, and verify `node --test` pins that a tie takes Instagram's
       best-first order
 
+## 7. The popup's words
+
+- [x] 7.1 Rewrite every non-grid state as guidance rather than a technical
+      report — no file path, no account of Instagram's data — and verify
+      `node --test` asserts no state's text carries one
+- [x] 7.2 Say "media" rather than "post", since a story is not a post, and
+      verify `node --test` covers every state's title
+- [x] 7.3 Report a Highlight distinctly from an unsupported page, so the
+      reader is not told to open the kind of page they are on, and verify
+      `node --test` covers the address and the copy
+- [x] 7.4 Cover `src/states.js` through the DOM stub, which had no tests at
+      all, and verify every state renders a title, a body and a next step
+- [x] 7.5 Remove the unreachable empty state, which `normalizePost` and
+      `normalizeTray` already make impossible by refusing an empty item list
+- [ ] 7.6 Verify by hand in the popup: a Highlight, a profile page, a
+      non-Instagram tab, and a signed-out tab each read sensibly
+
 ## Workflow follow-up
 
 - Archive the change once implementation is verified.

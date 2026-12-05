@@ -39,6 +39,7 @@ export const UNSUPPORTED = {
   NOT_A_URL: "not-a-url",
   NOT_INSTAGRAM: "not-instagram",
   NOT_A_POST: "not-a-post",
+  HIGHLIGHT: "highlight",
 };
 
 /**
@@ -79,9 +80,13 @@ export function recognizePostUrl(href) {
   // user's whole tray, so the id is recognised and then discarded.
   if (segments[0] === "stories") {
     const username = segments[1];
-    if (!username
-        || !USERNAME_PATTERN.test(username)
-        || NOT_USERNAMES.has(username.toLowerCase())) {
+    // Reported distinctly, not lumped in with "open a post": someone on a
+    // Highlight IS on a stories page, and being told to open one would be
+    // the least useful answer the popup could give.
+    if (username && NOT_USERNAMES.has(username.toLowerCase())) {
+      return { supported: false, reason: UNSUPPORTED.HIGHLIGHT };
+    }
+    if (!username || !USERNAME_PATTERN.test(username)) {
       return { supported: false, reason: UNSUPPORTED.NOT_A_POST };
     }
     return { supported: true, kind: "story", username };

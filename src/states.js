@@ -2,8 +2,13 @@
 //
 // See specs/media-download/spec.md - "Explanatory empty states". Each says
 // what happened and what to do about it, in that order, in one short line.
-// None of them prints a URL pattern or a file path: those are documentation,
-// and this is an interface.
+//
+// Written for someone who wants their photos, not for someone debugging the
+// extension. No URL patterns, no file paths, no internal names, and nothing
+// about how Instagram serves its data. Why a lookup failed is in the console,
+// where the person who fixes it will look; it is not the reader's problem.
+//
+// They say "media" rather than "post", because a story is not a post.
 
 import { el, svg } from "./dom.js";
 import { UNSUPPORTED } from "./url.js";
@@ -50,19 +55,27 @@ function state({ glyph, title, body, aside }) {
   ]);
 }
 
+// Being on the wrong Instagram page and being off Instagram entirely are the
+// same situation to the reader - open the right page - so they differ only in
+// where they point.
+const OFF_INSTAGRAM = {
+  title: "Nothing to save here",
+  body: "Open a post, reel or someone's stories on Instagram, then click the icon again.",
+};
+
 const UNSUPPORTED_COPY = {
   [UNSUPPORTED.NOT_A_POST]: {
-    title: "Open a post first",
-    body: "SnagShot works on one post or reel at a time. Open one, then click the icon.",
+    title: "Open something first",
+    body: "Go to a post, reel or someone's stories, then click the icon again.",
   },
-  [UNSUPPORTED.NOT_INSTAGRAM]: {
-    title: "Nothing to save here",
-    body: "Open a post or reel on Instagram, then click the icon.",
+  [UNSUPPORTED.HIGHLIGHT]: {
+    title: "Highlights aren't supported",
+    // Telling someone already on a stories page to open a stories page is
+    // the least helpful thing this popup could say.
+    body: "SnagShot doesn't work on highlights. Open someone's current stories instead.",
   },
-  [UNSUPPORTED.NOT_A_URL]: {
-    title: "Nothing to save here",
-    body: "Open a post or reel on Instagram, then click the icon.",
-  },
+  [UNSUPPORTED.NOT_INSTAGRAM]: OFF_INSTAGRAM,
+  [UNSUPPORTED.NOT_A_URL]: OFF_INSTAGRAM,
 };
 
 export function renderUnsupported(reason) {
@@ -72,18 +85,18 @@ export function renderUnsupported(reason) {
 
 const FAILURE_COPY = {
   [LOOKUP_ERROR.AUTH]: {
-    title: "Can't see this post",
-    body: "Check that you're signed in to Instagram, then reload the page.",
+    title: "Can't see this media",
+    body: "Sign in to Instagram and reload the page. If you're already signed in, this account may be private.",
   },
   [LOOKUP_ERROR.TRANSPORT]: {
     title: "Couldn't reach the page",
     body: "Reload the page and try again.",
   },
   [LOOKUP_ERROR.UNREADABLE]: {
-    title: "SnagShot needs an update",
-    body: "Instagram changed how it serves posts, so this one can't be read.",
-    // Quiet, and last: the person reading this is also the one who fixes it.
-    aside: "docs/lookup-notes.md",
+    // Three different causes land here and the popup cannot tell them apart,
+    // so it does not pretend to. A reload clears most of them.
+    title: "Something went wrong",
+    body: "Reload the page and try again. If it keeps happening, Instagram has probably changed something.",
   },
 };
 
@@ -92,21 +105,13 @@ export function renderFailure(reason) {
   return state({ glyph: alertGlyph(), ...copy });
 }
 
-export function renderEmpty() {
-  return state({
-    glyph: postGlyph(),
-    title: "Nothing to save",
-    body: "This post has no photos or videos SnagShot can download.",
-  });
-}
-
 /**
  * Shown only once a lookup is slow enough to need it - reading the document is
  * usually instant, and a spinner that flashes for a moment reads as a glitch.
  */
 export function renderLoading() {
   return el("div", { class: "state" }, [
-    el("div", { class: "spinner", role: "status", "aria-label": "Reading post" }),
-    el("p", { class: "state-body", text: "Reading post…" }),
+    el("div", { class: "spinner", role: "status", "aria-label": "Loading" }),
+    el("p", { class: "state-body", text: "Reading media…" }),
   ]);
 }

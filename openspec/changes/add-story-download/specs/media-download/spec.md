@@ -25,6 +25,37 @@ and no clock to disagree about.
 - **WHEN** a post holds only photos
 - **THEN** the context names photos alone and does not report zero videos
 
+### Requirement: Explanatory empty states
+
+When no grid can be shown, the system SHALL state why, distinguishing an
+unsupported page from a failed lookup, and SHALL name an action the reader can
+take. The system SHALL NOT present a blank or empty grid in place of an
+explanation. Because a story is not a post, these states SHALL refer to media
+rather than to posts.
+
+#### Scenario: Unsupported page
+
+- **WHEN** the active tab is not a supported address
+- **THEN** the system says that something must be opened first
+- **AND** does not print a URL pattern at the reader
+
+#### Scenario: Authentication failure
+
+- **WHEN** the lookup fails because the user is not signed in
+- **THEN** the system states that the media could not be seen
+- **AND** names signing in as the next step
+
+#### Scenario: Unreadable response
+
+- **WHEN** the lookup fails because the response could not be interpreted
+- **THEN** the system reports that something went wrong and offers a reload,
+  distinctly from reporting an empty post
+
+#### Scenario: Every state offers a next step
+
+- **WHEN** any non-grid state is shown
+- **THEN** its text names something the reader can do
+
 ### Requirement: Deterministic file naming
 
 Saved files SHALL be named from the author and the item's own identifier. A
@@ -78,6 +109,33 @@ file. A name SHALL NOT depend on a clock or a timezone.
 - **THEN** their filenames differ, each carrying its own identifier
 
 ## ADDED Requirements
+
+### Requirement: Empty states are written for the reader
+
+Non-grid states SHALL be written as guidance rather than as a technical
+report. They SHALL NOT contain file paths, internal identifiers, or an account
+of how Instagram serves its data, and SHALL NOT ask the reader to do something
+they have no means of doing. Diagnostic detail belongs in the console.
+
+Where the reader is on a page the system cannot act on, the guidance SHALL
+name a page it can act on, and SHALL NOT name the kind of page they are
+already looking at.
+
+#### Scenario: No state names the extension's internals
+
+- **WHEN** any non-grid state is shown
+- **THEN** its text contains no file path and no internal identifier
+
+#### Scenario: An unreadable response asks for nothing unavailable
+
+- **WHEN** the lookup fails because the response could not be interpreted
+- **THEN** the reader is not asked to update or reinstall anything
+
+#### Scenario: A page that cannot be acted on is not suggested back
+
+- **WHEN** the reader is on a Highlight, which is a kind of stories page
+- **THEN** the guidance names current stories as the alternative
+- **AND** does not tell them to open a stories page
 
 ### Requirement: A story tray is identified as such
 

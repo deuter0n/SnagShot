@@ -5,7 +5,7 @@
 
 import { replace } from "./src/dom.js";
 import { recognizePostUrl } from "./src/url.js";
-import { renderUnsupported, renderFailure, renderEmpty, renderLoading } from "./src/states.js";
+import { renderUnsupported, renderFailure, renderLoading } from "./src/states.js";
 import { lookupPost, LOOKUP_ERROR } from "./src/lookup.js";
 import { normalizePost, normalizeTray } from "./src/normalize.js";
 import { renderGrid, postSummary } from "./src/grid.js";
@@ -205,13 +205,6 @@ async function main() {
       unavailable: i.unavailable,
     })),
   });
-  if (!post.items.length) {
-    showContext(null);
-    footer.hidden = true;
-    replace(content, renderEmpty());
-    return;
-  }
-
   showContext(postSummary(post));
   footer.hidden = false;
   paintGrid();
