@@ -27,11 +27,12 @@ and no clock to disagree about.
 
 ### Requirement: Deterministic file naming
 
-Saved files SHALL be named from the author, the item's own identifier, and,
-where the item has one, its position within its parent. The same item SHALL
-always produce the same name, so that re-downloading it is recognizable as a
-duplicate rather than an unrelated file. A name SHALL NOT depend on a clock or
-a timezone.
+Saved files SHALL be named from the author and the item's own identifier. A
+position SHALL be appended only where the item is one of several within a
+parent, so that a position in a name always distinguishes the item from a
+sibling. The same item SHALL always produce the same name, so that
+re-downloading it is recognizable as a duplicate rather than an unrelated
+file. A name SHALL NOT depend on a clock or a timezone.
 
 #### Scenario: Name encodes post and position
 
@@ -63,6 +64,13 @@ a timezone.
 - **THEN** its filename contains the author and the story's own identifier
 - **AND** carries no position suffix, which would be the same value for every
   story and so record nothing
+
+#### Scenario: A post holding one item is given no position
+
+- **WHEN** a reel, or a post holding a single photo, is saved
+- **THEN** its filename contains the author and the post's shortcode
+- **AND** carries no position suffix, since there is no sibling to tell it
+  apart from
 
 #### Scenario: Two stories by one author do not collide
 

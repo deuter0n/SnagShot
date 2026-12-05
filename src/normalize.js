@@ -91,18 +91,23 @@ function aspectOf(renditions, node) {
 /**
  * What this item is, independent of what it will be called.
  *
- * A post item is the Nth of a post, so its identity is the post's shortcode
- * and its position. A story stands alone and already carries its own code.
- * Giving both an identity is what keeps filenames and the already-downloaded
- * record from having to know which kind they are holding.
+ * A carousel slide is the Nth of a post, so its identity is the post's
+ * shortcode and its position, zero-padded to sort in post order. A story and
+ * a single-media post are each the only thing they are, so the position would
+ * be noise: a reel is `<shortcode>`, not `<shortcode>_01`.
+ *
+ * Giving every item an identity is what keeps filenames and the
+ * already-downloaded record from having to know which kind they are holding.
  */
-function identityOf(node, shortcode, index) {
+function identityOf(node, shortcode, index, total) {
   // A story has no parent to be the Nth of, and carries its own code.
   if (!shortcode) return String(node.code);
+  // Nothing to order against.
+  if (total === 1) return shortcode;
   return `${shortcode}_${String(index).padStart(2, "0")}`;
 }
 
-function normalizeItem(node, index, { shortcode }) {
+function normalizeItem(node, index, { shortcode, total }) {
   const video = isVideo(node);
   const renditions = video
     ? renditionsFrom(node.video_versions, "mp4")
@@ -113,7 +118,7 @@ function normalizeItem(node, index, { shortcode }) {
 
   return {
     index,
-    identity: identityOf(node, shortcode, index),
+    identity: identityOf(node, shortcode, index, total),
     kind: video ? "video" : "photo",
     renditions,
     max,
@@ -141,7 +146,7 @@ export function normalizePost(post) {
   const slides = Array.isArray(post.carousel_media) ? post.carousel_media : null;
   const sources = slides && slides.length ? slides : [post];
   const items = sources.map((node, i) =>
-    normalizeItem(node, i + 1, { shortcode: post.code }));
+    normalizeItem(node, i + 1, { shortcode: post.code, total: sources.length }));
 
   if (!items.length) return { ok: false, reason: "unreadable" };
 
@@ -177,7 +182,7 @@ export function normalizeTray(tray) {
   }
 
   const items = tray.items.map((node, i) =>
-    normalizeItem(node, i + 1, { shortcode: null }));
+    normalizeItem(node, i + 1, { shortcode: null, total: tray.items.length }));
 
   if (!items.length) return { ok: false, reason: "unreadable" };
 

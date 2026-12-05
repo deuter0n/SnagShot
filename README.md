@@ -58,16 +58,18 @@ icon on the SnagShot card.
 Files land flat in your Downloads folder under `SnagShot/`, named:
 
 ```
-ig_<username>_<shortcode>_<order>.<ext>
-ig_someuser_A1b2C3d4E5f_01.jpg
+ig_someuser_A1b2C3d4E5f.jpg        a photo, a reel - anything posted alone
+ig_someuser_A1b2C3d4E5f_03.jpg     the third slide of a carousel
+ig_someuser_DQw4W9gXcQs.mp4        a story, named from its own code
 ```
 
 The shortcode is the post's own identifier, so a file on disk points straight
-back at `instagram.com/p/A1b2C3d4E5f/`. A story is named from its own code
-with no position, since a story is not the third of anything. The order is the item's position in the
-carousel, zero-padded. No date appears in the name: the shortcode identifies
-the post exactly, and a timestamp would only raise the question of which
-timezone it was in. The trade-off is that names do not sort by date.
+back at `instagram.com/p/A1b2C3d4E5f/`. A position is appended only where
+there is something to order: a carousel's slides, zero-padded so they sort in
+post order. A reel, a lone photo and a story each carry none, because none of
+them is the third of anything. No date appears in the name: the shortcode
+identifies the post exactly, and a timestamp would only raise the question of
+which timezone it was in. The trade-off is that names do not sort by date.
 
 Items you have already saved are marked with a tick and skipped by **All**, so
 coming back to a post later will not download the same files twice. Click a

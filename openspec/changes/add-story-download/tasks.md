@@ -59,11 +59,31 @@ username.
 - [ ] 5.1 Verify by hand on a cold-loaded `instagram.com/stories/<user>/`:
       every current story listed, a photo and a video both saved, filenames
       carrying no position suffix
-- [ ] 5.2 Verify posts still behave exactly as before — a carousel's
+      - Verified: stories listed, photo saved, no position suffix.
+      - **Outstanding**: a video story reports "Stream only". Only a photo
+        item was ever captured, so no shape is known for a story's video.
+        Re-probe before changing `normalizeItem` — see task 6.
+- [x] 5.2 Verify posts still behave exactly as before — a carousel's
       filenames unchanged, its already-downloaded marks working — since the
       identity change touches every saved name
 - [ ] 5.3 Verify a story address for a user with no current stories reports
       that rather than showing an empty grid
+      - **Not reachable from the browser**: Instagram redirects
+        `/stories/<user>/` to that user's profile when they have no current
+        stories, so the popup never sees the address. The guard still matters
+        — it is what stops a page holding several trays from handing back
+        another person's stories — and is covered by unit tests instead.
+
+## 6. A story's video
+
+- [ ] 6.1 Capture a video story's item shape and record whether
+      `video_versions` is absent, null, or present with fields
+      `renditionsFrom` rejects, and verify the capture is pasted into
+      `docs/lookup-notes.md` as key names and types only
+- [ ] 6.2 Act on what the capture shows — widen normalization if a complete
+      rendition exists, or confirm "Stream only" is the correct report if only
+      a manifest does — and verify `node --test` covers the captured shape
+      through a fixture mirroring its real key names
 
 ## Workflow follow-up
 

@@ -9,9 +9,19 @@ import {
 
 const post = (raw) => normalizePost(raw).post;
 
-test("name is ig_<username>_<shortcode>_<order>.<ext>", () => {
+test("name is ig_<username>_<shortcode>.<ext> for a single-media post", () => {
   const p = post(singlePhotoPost());
-  assert.equal(fileNameFor(p, p.items[0]), "ig_someuser_ABC123xyz__01.jpg");
+  assert.equal(fileNameFor(p, p.items[0]), "ig_someuser_ABC123xyz_.jpg");
+});
+
+test("a single-media post carries no position suffix", () => {
+  // A reel and a lone photo are the only thing they are. `_01` promised an
+  // `_02` that never comes.
+  for (const raw of [singlePhotoPost(), singleVideoPost()]) {
+    const p = post(raw);
+    assert.equal(p.items.length, 1);
+    assert.doesNotMatch(fileNameFor(p, p.items[0]), /_01\./);
+  }
 });
 
 test("Scenario: Name encodes post and position", () => {
@@ -65,7 +75,7 @@ test("files sit flat in the extension's folder, not under the author", () => {
   const p = post(singlePhotoPost());
   assert.equal(
     downloadPathFor(p, p.items[0]),
-    `${ROOT_FOLDER}/ig_someuser_ABC123xyz__01.jpg`,
+    `${ROOT_FOLDER}/ig_someuser_ABC123xyz_.jpg`,
   );
 });
 

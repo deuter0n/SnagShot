@@ -42,10 +42,14 @@ popup.js ──► lookup.js ──► normalize.js ──► MediaItem ──�
   the background worker the instant a transfer begins.
 - **Dispatch downloads in one synchronous burst.** The popup can close at any
   moment, and anything after an `await` would never run.
-- **Every item carries an `identity`** — a post item's shortcode and position,
-  a story's own code. Filenames and the already-downloaded record are both
-  built from it, which is why neither has to know which kind it is holding.
-  Do not reintroduce a branch on kind in `naming.js` or `media.js`.
+- **Every item carries an `identity`** — a carousel slide's shortcode and
+  position, a single-media post's bare shortcode, a story's own code.
+  Filenames and the already-downloaded record are both built from it, which is
+  why neither has to know which kind it is holding. Do not reintroduce a
+  branch on kind in `naming.js` or `media.js`.
+- **A position suffix means "one of several".** A reel, a lone photo and a
+  story get none. `_01` on something that can never have an `_02` is a
+  promise the name does not keep.
 - **A story's author comes from its tray, never from the item.** A story
   item's `user` holds only numeric ids.
 

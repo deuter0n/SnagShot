@@ -172,6 +172,10 @@ turned out to be 640px. A loud failure is the intended behavior. See
 ## The already-downloaded record changed keys
 
 It was keyed on `<shortcode>#<index>`; it is now keyed on an item's
-`identity` — a post item's shortcode and position, or a story's own code.
-Marks saved under the old scheme stop matching, so previously saved items
-appear unsaved once. The record is a convenience, not data.
+`identity` — a carousel slide's shortcode and position, a single-media post's
+bare shortcode, or a story's own code. Marks saved under the old scheme stop
+matching, so previously saved items appear unsaved once. The record is a
+convenience, not data.
+
+The same applies to anything saved before single-media posts dropped their
+`_01`: a reel marked under `<shortcode>_01` is now `<shortcode>`.

@@ -35,15 +35,6 @@ function sanitizeSegment(value, fallback) {
 }
 
 /**
- * Position within the post, zero-padded so a carousel's files sort in post
- * order in a file browser, where `_10` would otherwise fall between `_1` and
- * `_2`. Single-media posts get `_01` too, so one rule covers every case.
- */
-function orderOf(index) {
-  return String(index).padStart(2, "0");
-}
-
-/**
  * The file's name, without any folder.
  * @param {object} post - normalized post
  * @param {object} item - normalized media item
