@@ -10,10 +10,30 @@ media can be reviewed and saved without navigating the post by hand.
 
 ### Requirement: Supported post URL recognition
 
-The system SHALL recognize Instagram permalink URLs of the form
-`/p/<shortcode>/` and `/reel/<shortcode>/` as supported, and SHALL classify
-every other URL as unsupported. Recognition SHALL tolerate trailing path
-segments, query strings, and fragments.
+The system SHALL recognize post permalinks, story addresses and highlight
+addresses as supported, and SHALL classify every other URL as unsupported.
+Each supported address SHALL be marked with its kind and carry only the
+identifier that kind uses: a shortcode, a username, or a highlight's own
+identifier.
+
+#### Scenario: Highlight address is recognized
+
+- **WHEN** the active tab is at
+  `https://www.instagram.com/stories/highlights/17900848927100074/`
+- **THEN** the system identifies the address as supported and extracts the
+  highlight identifier `17900848927100074`
+- **AND** does not report it as a user named "highlights"
+
+#### Scenario: A highlight is not mistaken for a story
+
+- **WHEN** a highlight address and a story address are both recognized
+- **THEN** each is marked with its own kind, and neither carries the other's
+  identifier
+
+#### Scenario: A highlight address with no identifier is unsupported
+
+- **WHEN** the active tab is at `https://www.instagram.com/stories/highlights/`
+- **THEN** the system reports the page as unsupported
 
 #### Scenario: Post permalink is recognized
 
@@ -23,9 +43,23 @@ segments, query strings, and fragments.
 
 #### Scenario: Reel permalink is recognized
 
-- **WHEN** the active tab is at `https://www.instagram.com/reel/XYZ789/`
+- **WHEN** the active tab is at `https://www.instagram.com/reel/XYZ789/` or at
+  the same address spelled `/reels/`
 - **THEN** the system identifies the URL as supported and extracts the
   shortcode `XYZ789`
+
+#### Scenario: Story address is recognized
+
+- **WHEN** the active tab is at `https://www.instagram.com/stories/someuser/`
+- **THEN** the system identifies the address as supported and extracts the
+  username `someuser`
+
+#### Scenario: Story address naming one story is recognized
+
+- **WHEN** the active tab is at
+  `https://www.instagram.com/stories/someuser/123456789/`
+- **THEN** the system identifies the address as supported and extracts the
+  same username as the bare story address
 
 #### Scenario: Query strings and fragments are tolerated
 
@@ -53,6 +87,10 @@ that post as an ordered list matching the post's own display order. Enumeration
 SHALL NOT depend on which carousel slide is currently visible and SHALL NOT
 require the user to advance the carousel.
 
+For a story address, the system SHALL return every story that user currently
+has published, in the order the tray presents them, without requiring the
+user to advance through them.
+
 #### Scenario: Single-media post
 
 - **WHEN** a post containing one photo is looked up
@@ -69,12 +107,23 @@ require the user to advance the carousel.
 - **THEN** the system returns every slide, including those never rendered on
   screen
 
+#### Scenario: A story tray returns every current story
+
+- **WHEN** a story address is looked up for a user with five current stories
+- **THEN** the system returns five media items
+
+#### Scenario: Stories not yet advanced to are still returned
+
+- **WHEN** a story address is looked up while only the first story has played
+- **THEN** the system returns every story in the tray, including those never
+  shown
+
 ### Requirement: Lookup does not depend on how the page was reached
 
-The system SHALL resolve a post whether its page was loaded directly or was
-opened over a feed or profile without the page reloading. Where the current
-document holds no usable record of the post, the system SHALL obtain one from
-the post's own address.
+The system SHALL resolve a post, a story tray or a highlight whether its page
+was loaded directly or was opened over another page without the page
+reloading. Where the current document holds no usable record, the system SHALL
+obtain one from the media's own address.
 
 #### Scenario: A directly loaded permalink
 
@@ -88,12 +137,32 @@ the post's own address.
 - **THEN** the system still resolves the post, obtaining the record from the
   post's own address
 
+#### Scenario: A story opened from the feed
+
+- **WHEN** a story is opened by clicking a ring in the feed, so the page was
+  never rendered at the story address and holds no tray
+- **THEN** the system still resolves the tray, obtaining it from the story
+  address
+
+#### Scenario: An absent inline tray is not reported as a sign-in problem
+
+- **WHEN** a story page holds no inline tray because it was reached from the
+  feed, and the address does provide one
+- **THEN** the system does not report a sign-in failure
+
+#### Scenario: A highlight opened from a profile
+
+- **WHEN** a highlight is opened by clicking its cover on a profile, so the
+  page holds no highlight payload
+- **THEN** the system still resolves it, obtaining the record from the
+  highlight's own address
+
 #### Scenario: Neither route yields a record
 
-- **WHEN** the document holds no usable record and the post's address does not
+- **WHEN** the document holds no usable record and the address does not
   provide one either
-- **THEN** the system reports that the post could not be read
-- **AND** does not report the post as empty
+- **THEN** the system reports that the media could not be read
+- **AND** does not report it as empty
 
 ### Requirement: Only an unambiguous post is accepted
 
@@ -218,3 +287,106 @@ failed lookup as a post containing no media.
 - **WHEN** the lookup request fails because of a network or server error
 - **THEN** the system reports a retryable failure distinct from an unreadable
   response
+### Requirement: A rendition without dimensions is sized from its item
+
+Where a source publishes a rendition without its pixel dimensions, the system
+SHALL take them from the item's own published dimensions rather than
+discarding the rendition. A rendition that exists and can be fetched SHALL NOT
+be reported as unavailable merely because it did not describe itself.
+
+Where several renditions of one item cannot be ranked by size, the system
+SHALL keep the source's own ordering rather than inferring a ranking from any
+other field.
+
+#### Scenario: A story's video is downloadable
+
+- **WHEN** a story whose video renditions carry no dimensions is looked up
+- **THEN** each rendition is returned, sized from the item's own dimensions
+- **AND** the item is offered for download rather than reported as
+  stream-only
+
+#### Scenario: An unsized video is shown at its true shape
+
+- **WHEN** a 9:16 story video with no rendition dimensions is displayed
+- **THEN** it is drawn at its true aspect rather than squared
+
+#### Scenario: Renditions that tie are left in the source's order
+
+- **WHEN** every rendition of an item reports the same dimensions
+- **THEN** the first the source listed is the one downloaded
+
+### Requirement: The story tray named by the address is the one used
+
+A story page may carry trays for several users. The system SHALL use the tray
+belonging to the username in the address, and SHALL NOT fall back to another
+user's tray when that one is absent.
+
+#### Scenario: The named user's tray is chosen
+
+- **WHEN** a story page carries trays for two users and the address names one
+  of them
+- **THEN** the system returns that user's stories
+
+#### Scenario: The named user has no tray on the page
+
+- **WHEN** a story page carries no tray for the user the address names
+- **THEN** the system reports that the stories could not be read
+- **AND** does not return another user's stories
+
+### Requirement: An item's author may come from its container
+
+Where a media item does not carry its author's username, the system SHALL
+take the author from the container the item belongs to. Story items carry only
+numeric user identifiers; the tray carries the username.
+
+#### Scenario: A story's author is taken from its tray
+
+- **WHEN** a story item is resolved
+- **THEN** its author is the username on the tray it belongs to
+- **AND** not a numeric identifier
+
+#### Scenario: A post's author is unaffected
+
+- **WHEN** a post item is resolved
+- **THEN** its author still comes from the post, as before
+### Requirement: The highlight named by the address is the one used
+
+A document may carry more than one highlight. The system SHALL use the one
+whose identifier matches the address, and SHALL report the lookup as having
+found nothing when it is absent, rather than falling back to another.
+
+#### Scenario: The matching highlight is chosen
+
+- **WHEN** a document carries highlights other than the one addressed, as well
+  as the one addressed
+- **THEN** the system returns the addressed highlight
+
+#### Scenario: An absent highlight is not substituted
+
+- **WHEN** a document carries highlights but none matching the address
+- **THEN** the system returns nothing rather than another collection
+
+#### Scenario: The address identifier is matched against the published form
+
+- **WHEN** a highlight is published under an identifier that prefixes the one
+  in the address
+- **THEN** the system still matches the two
+
+### Requirement: A highlight's contents are returned whole
+
+The system SHALL return every item in the addressed highlight.
+
+A highlight is published inside a paged collection of highlights. That paging
+describes how many collections the page carries and SHALL NOT be read as
+describing one highlight's contents, which arrive whole.
+
+#### Scenario: Every item is returned
+
+- **WHEN** a highlight holding seventy-eight items is looked up
+- **THEN** the system returns seventy-eight media items
+
+#### Scenario: Paging over collections does not truncate one
+
+- **WHEN** the addressed highlight is present on a page that reports further
+  collections beyond it
+- **THEN** the system returns that highlight's items in full

@@ -64,7 +64,7 @@ username.
 - [x] 5.2 Verify posts still behave exactly as before — a carousel's
       filenames unchanged, its already-downloaded marks working — since the
       identity change touches every saved name
-- [ ] 5.3 Verify a story address for a user with no current stories reports
+- [x] 5.3 Verify a story address for a user with no current stories reports
       that rather than showing an empty grid
       - **Not reachable from the browser**: Instagram redirects
         `/stories/<user>/` to that user's profile when they have no current
@@ -102,7 +102,7 @@ username.
       all, and verify every state renders a title, a body and a next step
 - [x] 7.5 Remove the unreachable empty state, which `normalizePost` and
       `normalizeTray` already make impossible by refusing an empty item list
-- [ ] 7.6 Verify by hand in the popup: a Highlight, a profile page, a
+- [x] 7.6 Verify by hand in the popup: a Highlight, a profile page, a
       non-Instagram tab, and a signed-out tab each read sensibly
 
 ## 8. A story opened from the feed
@@ -112,9 +112,9 @@ username.
 - [x] 8.2 Decide `auth` on whether a payload was seen in either the document
       or the fetched copy, since an absent inline payload is the NORMAL case
       for a story opened from the feed and must not read as a sign-in failure
-- [ ] 8.3 Verify by hand: click a story ring in the feed, then the icon —
+- [x] 8.3 Verify by hand: click a story ring in the feed, then the icon —
       the tray lists and a story saves, without reloading the page
-- [ ] 8.4 Verify the cause recorded in `docs/lookup-notes.md` matches what
+- [x] 8.4 Verify the cause recorded in `docs/lookup-notes.md` matches what
       the console reports — the note says a feed-opened story inlines no
       tray, which is inferred from the post behaviour and not yet measured.
       Correct the note if the console says otherwise, then promote it to

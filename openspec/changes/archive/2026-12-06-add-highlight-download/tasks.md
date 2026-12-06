@@ -51,11 +51,11 @@ node a tray with `id` `highlight:<id>`, `reel_type` `highlight_reel`, a
 
 ## 4. Integration verification
 
-- [ ] 4.1 Verify by hand on a cold-loaded highlight address: every item
+- [x] 4.1 Verify by hand on a cold-loaded highlight address: every item
       listed, a photo and a video both saved, the title shown
-- [ ] 4.2 Verify a highlight opened by clicking its cover on a profile
+- [x] 4.2 Verify a highlight opened by clicking its cover on a profile
       resolves the same way, without reloading
-- [ ] 4.3 Verify stories and posts still behave exactly as before
+- [x] 4.3 Verify stories and posts still behave exactly as before
 
 ## Workflow follow-up
 
