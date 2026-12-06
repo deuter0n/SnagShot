@@ -14,10 +14,10 @@ extension.
 
 ## What it does
 
-Open a post or reel permalink, click the toolbar icon, and the popup shows
-every media item in that post — including carousel slides you haven't swiped
-to. Tick the ones you want and they download at maximum available resolution
-into a per-author folder.
+Open a post, a reel, someone's stories or one of their highlights, click the
+toolbar icon, and the popup shows every media item there — including carousel
+slides you haven't swiped to and stories you haven't advanced to. Tick the
+ones you want and they download at maximum available resolution.
 
 ## What it does not do
 
@@ -30,7 +30,6 @@ into a per-author folder.
   on screen the popup cannot tell which one you meant, so open the post first.
   Once it is open it works either way, whether you clicked through to it or
   loaded its address directly.
-- Highlights, which are a separate surface from stories.
 - Bulk download of an entire profile.
 - Video that Instagram only offers as an adaptive stream. Such items are
   marked unavailable rather than reassembled from segments.
@@ -48,8 +47,9 @@ icon on the SnagShot card.
 
 ## Use
 
-1. Open an Instagram post, reel, or someone's stories. Clicking through from
-   a feed or profile works as well as opening the address directly.
+1. Open an Instagram post, reel, someone's stories, or one of their
+   highlights. Clicking through from a feed or profile works as well as
+   opening the address directly.
 2. Click the SnagShot icon.
 3. Tick the items you want. The two buttons at the bottom left select all and
    none; **shift-click** picks a run of items in one go.

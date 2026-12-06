@@ -68,12 +68,6 @@ const UNSUPPORTED_COPY = {
     title: "Open something first",
     body: "Go to a post, reel or someone's stories, then click the icon again.",
   },
-  [UNSUPPORTED.HIGHLIGHT]: {
-    title: "Highlights aren't supported",
-    // Telling someone already on a stories page to open a stories page is
-    // the least helpful thing this popup could say.
-    body: "SnagShot doesn't work on highlights. Open someone's current stories instead.",
-  },
   [UNSUPPORTED.NOT_INSTAGRAM]: OFF_INSTAGRAM,
   [UNSUPPORTED.NOT_A_URL]: OFF_INSTAGRAM,
 };

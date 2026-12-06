@@ -9,6 +9,56 @@
 // closure over this module. Do not factor helpers out of it.
 
 /**
+ * The highlight an address names, from anywhere in a parsed payload.
+ *
+ * Highlights arrive as a Relay connection rather than the plain array
+ * stories use, and the node's own id prefixes the address's id with
+ * `highlight:`. Selection is by that id and never by position: a page can
+ * carry several highlights, and the first is whichever Instagram listed
+ * first.
+ *
+ * The connection's cursor pages over HIGHLIGHTS, not over one highlight's
+ * items: the captured page carried all 78 of them inline beside
+ * `has_next_page: false`. So a further page would mean more collections, and
+ * never a partial one - `page_info` is deliberately not read.
+ *
+ * @param {object} root - a parsed inline payload
+ * @param {string} highlightId - the bare id from the address
+ * @returns {object|null} the node, shaped exactly like a story tray
+ */
+export function findHighlightTray(root, highlightId) {
+  const wanted = `highlight:${String(highlightId)}`;
+  const seen = new Set();
+  let found = null;
+
+  const walk = (node, depth) => {
+    if (found || !node || typeof node !== "object" || depth > 40) return;
+    if (seen.has(node)) return;
+    seen.add(node);
+
+    if (Array.isArray(node)) {
+      for (const child of node) walk(child, depth + 1);
+      return;
+    }
+
+    if (Array.isArray(node.edges)) {
+      for (const edge of node.edges) {
+        const candidate = edge?.node ?? edge;
+        if (candidate?.id === wanted && Array.isArray(candidate.items)) {
+          found = candidate;
+          return;
+        }
+      }
+    }
+
+    for (const key of Object.keys(node)) walk(node[key], depth + 1);
+  };
+
+  walk(root, 0);
+  return found;
+}
+
+/**
  * Find a user's story tray in a parsed story payload.
  *
  * Pure, so the selection rule can be tested. A story page carries trays for
@@ -320,19 +370,113 @@ async function extractPostPayload(shortcode, kind) {
 
 
 /**
+ * Runs in the page. The highlight twin of extractStoryPayload: same job, a
+ * different payload to find it in. Kept separate rather than merged behind a
+ * flag - one function that asks which caller it has reads worse than two that
+ * each do one thing.
+ */
+async function extractHighlightPayload(highlightId) {
+  const notes = [];
+  const wanted = `highlight:${String(highlightId)}`;
+
+  const findTray = (scripts) => {
+    const seen = new Set();
+    let tray = null;
+    let sawPayload = false;
+
+    const walk = (node, depth) => {
+      if (tray || !node || typeof node !== "object" || depth > 40) return;
+      if (seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) {
+        for (const child of node) walk(child, depth + 1);
+        return;
+      }
+      if (Array.isArray(node.edges)) {
+        for (const edge of node.edges) {
+          const candidate = edge?.node ?? edge;
+          if (candidate?.id === wanted && Array.isArray(candidate.items)) {
+            tray = candidate;
+            return;
+          }
+        }
+      }
+      for (const key of Object.keys(node)) walk(node[key], depth + 1);
+    };
+
+    for (const script of scripts) {
+      const text = script.textContent || "";
+      if (!/reels_media__connection/.test(text)) continue;
+      sawPayload = true;
+      try {
+        walk(JSON.parse(text), 0);
+      } catch {
+        // Not whole-JSON; other scripts may still parse.
+      }
+    }
+    return { tray, sawPayload };
+  };
+
+  const fromDocument = findTray(document.scripts);
+  notes.push(`highlight document: payload ${fromDocument.sawPayload ? "present" : "absent"}, `
+    + `${highlightId} ${fromDocument.tray ? "found" : "not found"}`);
+
+  if (fromDocument.tray) {
+    return { notes, ok: true, tray: fromDocument.tray, complete: true, source: "document" };
+  }
+
+  // Opened by clicking a cover on a profile, the page was never rendered at
+  // this address and inlines nothing. Same fallback as a story from the feed.
+  const path = `/stories/highlights/${encodeURIComponent(highlightId)}/`;
+  let remote = null;
+  try {
+    const response = await fetch(path, {
+      credentials: "include",
+      headers: { Accept: "text/html" },
+    });
+    notes.push(`highlight fetch ${path} -> ${response.status}`);
+    if (response.ok) {
+      const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
+      remote = findTray(parsed.scripts);
+      if (remote.tray) {
+        return { notes, ok: true, tray: remote.tray, complete: true, source: "permalink" };
+      }
+      notes.push(`highlight fetch ${path} -> payload `
+        + `${remote.sawPayload ? "present" : "absent"}, no match for ${highlightId}`);
+    }
+  } catch (error) {
+    notes.push(`highlight fetch ${path} FAILED: ${error?.message ?? error}`);
+  }
+
+  const signedOut =
+    document.querySelector('input[name="username"]') !== null ||
+    /\/accounts\/login/.test(location.pathname);
+
+  const sawPayload = fromDocument.sawPayload || remote?.sawPayload === true;
+
+  if (signedOut || !sawPayload) return { notes, ok: false, reason: "auth" };
+  return { notes, ok: false, reason: "unreadable" };
+}
+
+
+/**
  * Ask the active tab for its media.
  * @param {number} tabId
  * @param {object} address - the result of recognizePostUrl
  */
 export async function lookupPost(tabId, address) {
-  const story = address.kind === "story";
+  // Each kind brings its own extractor and its own identifier. The table
+  // keeps the pairing in one place, where a new surface adds a row.
+  const EXTRACTORS = {
+    story: [extractStoryPayload, [address.username]],
+    highlight: [extractHighlightPayload, [address.highlightId]],
+  };
+  const [func, args] =
+    EXTRACTORS[address.kind] ?? [extractPostPayload, [address.shortcode, address.kind]];
+
   let frames;
   try {
-    frames = await chrome.scripting.executeScript({
-      target: { tabId },
-      func: story ? extractStoryPayload : extractPostPayload,
-      args: story ? [address.username] : [address.shortcode, address.kind],
-    });
+    frames = await chrome.scripting.executeScript({ target: { tabId }, func, args });
   } catch {
     return { ok: false, reason: LOOKUP_ERROR.TRANSPORT };
   }

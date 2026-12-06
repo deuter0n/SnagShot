@@ -21,6 +21,7 @@ const content = document.getElementById("content");
 const footer = document.getElementById("footer");
 const postContext = document.getElementById("post-context");
 const postAuthor = document.getElementById("post-author");
+const postTitle = document.getElementById("post-title");
 const downloadLabel_ = document.getElementById("download-label");
 const postCount = document.getElementById("post-count");
 const allButton = document.getElementById("select-all");
@@ -51,9 +52,14 @@ function showContext(summary) {
   if (!summary) {
     postContext.hidden = true;
     postCount.textContent = "";
+    postTitle.hidden = true;
     return;
   }
   postAuthor.textContent = summary.author;
+  // Author-supplied text: set as text content, never as markup. Hidden
+  // outright when absent, so no empty separator is left behind.
+  postTitle.textContent = summary.title ?? "";
+  postTitle.hidden = !summary.title;
   postCount.textContent = summary.count;
   postContext.hidden = false;
 }
@@ -176,7 +182,7 @@ async function main() {
   clearTimeout(slow);
   console.log("[snagshot] lookup", {
     url: tab?.url,
-    target: recognized.shortcode ?? recognized.username,
+    target: recognized.shortcode ?? recognized.username ?? recognized.highlightId,
     kind: recognized.kind,
     ok: found.ok,
     reason: found.reason,
@@ -189,8 +195,9 @@ async function main() {
   for (const note of found.notes ?? []) console.log("[snagshot]  ·", note);
   if (!found.ok) return fail(found.reason);
 
-  const normalized = recognized.kind === "story"
-    ? normalizeTray(found.tray)
+  const tray = recognized.kind === "story" || recognized.kind === "highlight";
+  const normalized = tray
+    ? normalizeTray(found.tray, recognized.kind)
     : normalizePost(found.post);
   if (!normalized.ok) return fail(LOOKUP_ERROR.UNREADABLE);
 

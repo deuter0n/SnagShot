@@ -13,6 +13,7 @@ const counts = (raw) => postSummary(post(raw)).count;
 test("header carries the author and what the post holds", () => {
   assert.deepEqual(postSummary(post(mixedCarouselPost())), {
     author: "@someuser",
+    title: null,
     count: "1 photo, 2 videos",
   });
 });
@@ -43,6 +44,6 @@ test("an unavailable video is still counted - it is in the post", () => {
 
 test("no time appears in the header at all", () => {
   const summary = postSummary(post(mixedCarouselPost()));
-  assert.deepEqual(Object.keys(summary).sort(), ["author", "count"]);
+  assert.deepEqual(Object.keys(summary).sort(), ["author", "count", "title"]);
   assert.doesNotMatch(JSON.stringify(summary), /\d{4}-\d{2}-\d{2}|\d{2}:\d{2}/);
 });

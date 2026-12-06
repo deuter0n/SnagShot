@@ -212,3 +212,66 @@ export const storyPage = () => ({
   reels_media: [storyTray("someuser"), tray("otheruser", [storyItem("201")])],
   unviewable_authors_infos: [],
 });
+
+// --- highlights ----------------------------------------------------------
+//
+// Shaped from a live highlight page. Highlights are NOT published as the
+// plain `reels_media` array stories use: they come as a Relay connection
+// under xdt_api__v1__feed__reels_media__connection, whose edges hold nodes
+// that are themselves trays. The node's `id` is the address's id behind a
+// `highlight:` prefix, and unlike a story item's `user`, the node's `user`
+// carries a username.
+//
+// The connection pages over HIGHLIGHTS, not over a highlight's items: the
+// captured page carried all 78 of them inline with has_next_page false.
+
+export const HIGHLIGHT_ID = "17900848927100074";
+
+const highlightNode = (id, { title = "Japan 2024", count = 3 } = {}) => ({
+  id: `highlight:${id}`,
+  reel_type: "highlight_reel",
+  title,
+  user: { __typename: "XDTUserDict", pk: "9", id: "9", username: "someuser" },
+  items: Array.from({ length: count }, (_, i) =>
+    storyItem(`${id}${i}`, { video: i === 1 })),
+  unviewable_authors_infos: [],
+  seen: null,
+  cover_media: null,
+  can_reshare: true,
+  latest_reel_media: 1763130625,
+  muted: false,
+  __typename: "XDTReelDict",
+});
+
+/**
+ * A highlight page's payload.
+ * @param {object} options
+ * @param {string} options.id - which highlight the page is for
+ * @param {boolean} options.hasNextPage - a connection that reports more
+ * @param {string[]} options.alsoHolding - other highlights on the same page
+ */
+export const highlightPage = ({
+  id = HIGHLIGHT_ID,
+  title = "Japan 2024",
+  hasNextPage = false,
+  alsoHolding = [],
+} = {}) => ({
+  data: {
+    xdt_api__v1__feed__reels_media__connection: {
+      edges: [
+        ...alsoHolding.map((other) => ({ node: highlightNode(other, { title: `Other ${other}` }) })),
+        { node: highlightNode(id, { title }) },
+      ],
+      page_info: {
+        end_cursor: `highlight:${id}`,
+        has_next_page: hasNextPage,
+        has_previous_page: false,
+        start_cursor: `highlight:${id}`,
+      },
+    },
+  },
+});
+
+/** A page whose connection holds highlights, but not the one addressed. */
+export const highlightPageWithout = (id = HIGHLIGHT_ID) =>
+  highlightPage({ id: "17911111111111111", alsoHolding: ["17922222222222222"] });

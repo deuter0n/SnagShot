@@ -196,10 +196,14 @@ export function normalizePost(post) {
  * they can be selected like any others, but their identity is their own code
  * rather than a position, because a story is not the Nth of anything.
  *
- * @param {object} tray - a reels_media entry
+ * A highlight node is the same shape and goes through here too, differing
+ * only in that it is addressed by id and carries a title.
+ *
+ * @param {object} tray - a reels_media entry, or a highlight node
+ * @param {"story"|"highlight"} kind
  * @returns {{ok: true, post: object} | {ok: false, reason: "unreadable"}}
  */
-export function normalizeTray(tray) {
+export function normalizeTray(tray, kind = "story") {
   if (!tray || typeof tray !== "object" || !Array.isArray(tray.items)) {
     return { ok: false, reason: "unreadable" };
   }
@@ -212,9 +216,11 @@ export function normalizeTray(tray) {
   return {
     ok: true,
     post: {
-      kind: "story",
+      kind,
       shortcode: null,
       author: tray.user?.username ?? "unknown",
+      // A profile holds many highlights; the author alone does not say which.
+      title: typeof tray.title === "string" && tray.title ? tray.title : null,
       takenAt: null,
       items,
     },

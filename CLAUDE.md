@@ -86,7 +86,10 @@ principles — and do not assume the opposite without re-measuring.
   parser and no fetch needed. A page carries trays for several users, so the
   tray is chosen by the username in the address — never the first one found.
 - **`/stories/highlights/<id>/` is a Highlight**, not a user named
-  "highlights". It is a separate surface and is out of scope.
+  "highlights". It is published as a Relay connection under
+  `xdt_api__v1__feed__reels_media__connection`, not as `reels_media`, and its
+  node is a story tray in a different wrapper. Its `page_info` pages over
+  highlights, not over one highlight's items, so it is not read.
 - **A story's video renditions carry only `type` and `url`** — no width, no
   height, unlike a post's. Their size is the item's own
   `original_width`/`original_height`. Discarding them as unsized is what made

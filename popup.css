@@ -77,14 +77,35 @@ body {
 .context {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   margin: 5px 0 0;
   font-size: 12px;
   color: var(--chrome-muted);
 }
 
+#post-author {
+  flex: 0 0 auto;
+}
+
+/* A highlight's name, which its author wrote and can be any length. It is
+   the only part here that yields: the author and the count both stay whole. */
+.title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--chrome-faint);
+}
+
+.title::before {
+  content: "·";
+  margin-right: 8px;
+}
+
 .count {
+  margin-left: auto;
+  flex: 0 0 auto;
   font: 10px/1 var(--mono);
   color: var(--chrome-faint);
   font-variant-numeric: tabular-nums;

@@ -157,20 +157,45 @@ test("a post address still carries a shortcode, never a username", () => {
   assert.equal(result.shortcode, "ABC123");
 });
 
-test("Highlights are not stories", async (t) => {
-  // /stories/highlights/<id>/ is a different surface, and without an explicit
-  // rule it would read as a user named "highlights".
-  //
-  // Its own reason, not NOT_A_POST: someone looking at a Highlight is already
-  // on a stories page, so "open a post or stories" would be no help at all.
+test("Scenario: Highlight address is recognized", async (t) => {
+  // /stories/highlights/<id>/ shares a first segment with a story address
+  // but is a different thing: one saved collection with its own id. Without
+  // an explicit rule it reads as a user named "highlights".
   for (const href of [
-    "https://www.instagram.com/stories/highlights/17900000000000000/",
-    "https://www.instagram.com/stories/Highlights/17900000000000000/",
+    "https://www.instagram.com/stories/highlights/17900848927100074/",
+    "https://www.instagram.com/stories/Highlights/17900848927100074/",
   ]) {
     await t.test(href.slice(30), () => {
       assert.deepEqual(recognizePostUrl(href), {
+        supported: true,
+        kind: "highlight",
+        highlightId: "17900848927100074",
+      });
+    });
+  }
+});
+
+test("Scenario: A highlight is not mistaken for a story", () => {
+  const highlight = recognizePostUrl(
+    "https://www.instagram.com/stories/highlights/17900848927100074/");
+  const story = recognizePostUrl("https://www.instagram.com/stories/someuser/");
+
+  assert.equal(highlight.username, undefined, "a highlight names no user");
+  assert.equal(highlight.shortcode, undefined);
+  assert.equal(story.highlightId, undefined, "a story names no collection");
+  assert.notEqual(highlight.kind, story.kind);
+});
+
+test("Scenario: A highlight address with no identifier is unsupported", async (t) => {
+  for (const [label, href] of Object.entries({
+    "no id at all": "https://www.instagram.com/stories/highlights/",
+    "an id that is not one": "https://www.instagram.com/stories/highlights/not-an-id/",
+    "an id with letters": "https://www.instagram.com/stories/highlights/179abc/",
+  })) {
+    await t.test(label, () => {
+      assert.deepEqual(recognizePostUrl(href), {
         supported: false,
-        reason: UNSUPPORTED.HIGHLIGHT,
+        reason: UNSUPPORTED.NOT_A_POST,
       });
     });
   }

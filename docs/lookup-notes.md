@@ -92,8 +92,9 @@ username in the address and returns nothing when it is absent, rather than
 falling back to the first tray present — which would hand back a different
 person's stories.
 
-`/stories/highlights/<id>/` is a Highlight, a different surface this does not
-cover. Without an explicit rule it reads as a user named "highlights".
+`/stories/highlights/<id>/` is a Highlight. It shares a first path segment
+with a story address but is a different thing, and without an explicit rule
+it reads as a user named "highlights". See below.
 
 ### A story opened from the feed inlines nothing
 
@@ -135,6 +136,42 @@ Two consequences:
 - `test/fixtures/posts.js` must keep omitting those keys. It once invented
   them, which is why the whole suite passed over a feature that did not work.
   A test now asserts the fixture's entries hold `type` and `url` alone.
+
+## Highlights
+
+A highlight is NOT published as the `reels_media` array stories use. It comes
+as a Relay connection under **`xdt_api__v1__feed__reels_media__connection`**,
+in the same wrapper:
+
+```
+xdt_api__v1__feed__reels_media__connection
+  ├── page_info   has_next_page, end_cursor "highlight:<id>"
+  └── edges[]
+        └── node  a tray, same shape as reels_media[]
+```
+
+| Field | Where | Used for |
+|---|---|---|
+| `id` | the node | `highlight:<id>` — the address's id behind a prefix |
+| `reel_type` | the node | `"highlight_reel"`; read by nothing, kept for orientation |
+| `title` | the node | the highlight's name, shown in the popup |
+| `user.username` | the node | the author — **present here**, unlike a story item |
+| `items[]` | the node | story items: `code`, `image_versions2`, `video_versions` |
+
+Three things follow, and each saved real work:
+
+- **The node is a tray.** `normalizeTray` takes it unchanged. No new
+  normalizer, no change to naming, identity, selection or the grid.
+- **The cursor pages over HIGHLIGHTS, not over one highlight's items.** The
+  captured page carried all 78 items inline beside `has_next_page: false`, so
+  `page_info` is deliberately not read. What is **not** established is whether
+  a very large highlight inlines every item; 78 did. If a grid ever comes up
+  short, that is the thing to measure.
+- **The author is on the node.** A story item's `user` holds only numeric ids;
+  a highlight node's carries `username`.
+
+Selection is by the prefixed id and never by position: a page can carry
+several highlights, and the first is whoever Instagram listed first.
 
 ## Video
 

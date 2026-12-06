@@ -177,3 +177,20 @@ test("stories are selectable like any other item", async () => {
   assert.equal(byTag(grid, "input").length, 4);
   assert.equal(byTag(grid, "input").filter((i) => i.attrs.checked).length, 1);
 });
+
+test("a highlight renders one cell per item, as a story tray does", async () => {
+  // A highlight node is a story tray in a different wrapper, so the grid
+  // should need nothing new. This is what proves it.
+  const { normalizeTray } = await import("../src/normalize.js");
+  const { findHighlightTray } = await import("../src/lookup.js");
+  const { highlightPage, HIGHLIGHT_ID } = await import("./fixtures/posts.js");
+  const tray = normalizeTray(
+    findHighlightTray(highlightPage(), HIGHLIGHT_ID), "highlight").post;
+  const grid = render(tray);
+
+  assert.equal(byClass(grid, "cell").length, tray.items.length);
+  assert.equal(byClass(grid, "cell").length, 3);
+  for (const cell of byClass(grid, "cell")) {
+    assert.match(textOf(cell), /\d+\s*[x×]\s*\d+/i, "each cell shows its size");
+  }
+});

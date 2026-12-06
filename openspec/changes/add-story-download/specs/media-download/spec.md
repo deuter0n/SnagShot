@@ -117,10 +117,6 @@ report. They SHALL NOT contain file paths, internal identifiers, or an account
 of how Instagram serves its data, and SHALL NOT ask the reader to do something
 they have no means of doing. Diagnostic detail belongs in the console.
 
-Where the reader is on a page the system cannot act on, the guidance SHALL
-name a page it can act on, and SHALL NOT name the kind of page they are
-already looking at.
-
 #### Scenario: No state names the extension's internals
 
 - **WHEN** any non-grid state is shown
@@ -131,23 +127,33 @@ already looking at.
 - **WHEN** the lookup fails because the response could not be interpreted
 - **THEN** the reader is not asked to update or reinstall anything
 
-#### Scenario: A page that cannot be acted on is not suggested back
-
-- **WHEN** the reader is on a Highlight, which is a kind of stories page
-- **THEN** the guidance names current stories as the alternative
-- **AND** does not tell them to open a stories page
-
 ### Requirement: A story tray is identified as such
 
-Where the items shown are a user's current stories rather than one post's
-media, the context SHALL make that clear. A count alone would not distinguish
-a seven-slide carousel from seven separate stories.
+Where the items shown are a user's current stories, or a highlight, rather
+than one post's media, the context SHALL make that clear. A count alone would
+not distinguish a seven-slide carousel from seven separate stories.
+
+Where a highlight is shown, the context SHALL also name the highlight, since a
+profile holds many and the author's name does not say which is open. The name
+is author-supplied text and SHALL be presented as text, never as markup.
 
 #### Scenario: Stories are labelled as stories
 
 - **WHEN** a user's current stories are displayed
 - **THEN** the context shows that user as the author
 - **AND** makes clear the items are stories rather than one post's media
+
+#### Scenario: A highlight is named
+
+- **WHEN** a highlight titled "Japan 2024" is displayed
+- **THEN** the context shows the author and the title
+- **AND** makes clear the items are stories
+
+#### Scenario: A highlight with no title is still shown
+
+- **WHEN** a highlight carrying no title is displayed
+- **THEN** the context shows the author and the contents, omitting the title
+  rather than showing an empty separator
 
 #### Scenario: A post is not labelled as stories
 

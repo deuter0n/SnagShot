@@ -176,8 +176,13 @@ function describeContents(items, isStory) {
  * and no clock to disagree about.
  */
 export function postSummary(post) {
+  // A highlight's items are stories too - saved ones - so they are counted
+  // the same way. What differs is that a highlight has a name, and a profile
+  // holds many, so the author alone would not say which one is open.
+  const tray = post.kind === "story" || post.kind === "highlight";
   return {
     author: `@${post.author}`,
-    count: describeContents(post.items, post.kind === "story"),
+    title: tray ? post.title ?? null : null,
+    count: describeContents(post.items, tray),
   };
 }

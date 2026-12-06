@@ -80,13 +80,6 @@ test("an unreadable lookup does not blame the reader or name the fix", () => {
   assert.match(body, /reload/i, "a reload clears most of what lands here");
 });
 
-test("a Highlight is not told to open a stories page", () => {
-  // It is already one. This is the whole reason the reason code exists.
-  const { title, body } = read(renderUnsupported(UNSUPPORTED.HIGHLIGHT));
-  assert.match(`${title} ${body}`, /highlight/i);
-  assert.doesNotMatch(body, /open a post|go to a post/i);
-});
-
 test("an unknown reason still renders rather than throwing", () => {
   assert.doesNotThrow(() => renderUnsupported("something-new"));
   assert.doesNotThrow(() => renderFailure("something-new"));
