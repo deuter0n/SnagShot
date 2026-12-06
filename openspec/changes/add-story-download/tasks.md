@@ -105,6 +105,21 @@ username.
 - [ ] 7.6 Verify by hand in the popup: a Highlight, a profile page, a
       non-Instagram tab, and a signed-out tab each read sensibly
 
+## 8. A story opened from the feed
+
+- [x] 8.1 Fetch the story address and walk the returned HTML when the
+      document holds no tray, mirroring the fallback a post already uses
+- [x] 8.2 Decide `auth` on whether a payload was seen in either the document
+      or the fetched copy, since an absent inline payload is the NORMAL case
+      for a story opened from the feed and must not read as a sign-in failure
+- [ ] 8.3 Verify by hand: click a story ring in the feed, then the icon —
+      the tray lists and a story saves, without reloading the page
+- [ ] 8.4 Verify the cause recorded in `docs/lookup-notes.md` matches what
+      the console reports — the note says a feed-opened story inlines no
+      tray, which is inferred from the post behaviour and not yet measured.
+      Correct the note if the console says otherwise, then promote it to
+      CLAUDE.md's measured facts
+
 ## Workflow follow-up
 
 - Archive the change once implementation is verified.

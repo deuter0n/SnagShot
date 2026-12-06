@@ -59,6 +59,45 @@ extracts from it is a username.
 - **THEN** the system reports the page as unsupported and does not attempt a
   lookup
 
+### Requirement: Lookup does not depend on how the page was reached
+
+The system SHALL resolve a post or a story tray whether its page was loaded
+directly or was opened over a feed or profile without the page reloading.
+Where the current document holds no usable record, the system SHALL obtain one
+from the media's own address.
+
+#### Scenario: A directly loaded permalink
+
+- **WHEN** a post's address is opened directly and looked up
+- **THEN** the system resolves the post from the document it already has
+
+#### Scenario: A post opened over a feed or profile
+
+- **WHEN** a post is opened from a feed or profile without the page reloading,
+  so the document holds no record of it
+- **THEN** the system still resolves the post, obtaining the record from the
+  post's own address
+
+#### Scenario: A story opened from the feed
+
+- **WHEN** a story is opened by clicking a ring in the feed, so the page was
+  never rendered at the story address and holds no tray
+- **THEN** the system still resolves the tray, obtaining it from the story
+  address
+
+#### Scenario: An absent inline tray is not reported as a sign-in problem
+
+- **WHEN** a story page holds no inline tray because it was reached from the
+  feed, and the address does provide one
+- **THEN** the system does not report a sign-in failure
+
+#### Scenario: Neither route yields a record
+
+- **WHEN** the document holds no usable record and the address does not
+  provide one either
+- **THEN** the system reports that the media could not be read
+- **AND** does not report it as empty
+
 ### Requirement: Complete media item enumeration
 
 For a supported post URL, the system SHALL return every media item belonging to

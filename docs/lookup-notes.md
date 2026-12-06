@@ -95,6 +95,19 @@ person's stories.
 `/stories/highlights/<id>/` is a Highlight, a different surface this does not
 cover. Without an explicit rule it reads as a user named "highlights".
 
+### A story opened from the feed inlines nothing
+
+Clicking a ring in the feed is a client-side navigation: the page was never
+server-rendered at `/stories/<user>/`, so there is no inline tray and nothing
+is broken. `extractStoryPayload` fetches the address and walks the returned
+HTML, the same fallback `extractPostPayload` uses for a post opened from a
+feed or profile.
+
+Because of it, an absent inline payload no longer implies a sign-in problem.
+The `auth` report now rests on whether a payload was seen in EITHER the
+document or the fetched copy — judging it on the document alone blamed the
+sign-in every time a story was opened from the feed.
+
 ### A story's video renditions carry no dimensions
 
 Captured from a live story page:

@@ -79,50 +79,92 @@ export const LOOKUP_ERROR = {
 async function extractStoryPayload(username) {
   const notes = [];
   const wanted = String(username).toLowerCase();
-  const seen = new Set();
-  let tray = null;
 
-  const walk = (node, depth) => {
-    if (tray || !node || typeof node !== "object" || depth > 40) return;
-    if (seen.has(node)) return;
-    seen.add(node);
-    if (Array.isArray(node)) {
-      for (const child of node) walk(child, depth + 1);
-      return;
-    }
-    if (Array.isArray(node.reels_media)) {
-      for (const candidate of node.reels_media) {
-        if (candidate?.user?.username?.toLowerCase() === wanted
-            && Array.isArray(candidate.items)) {
-          tray = candidate;
-          return;
+  // Scans one document's inline payloads for THIS user's tray. A story page
+  // carries trays for several users, so the tray is chosen by username and
+  // never by position: the first one present belongs to whoever Instagram
+  // listed first, who is usually not the person in the address.
+  const findTray = (scripts) => {
+    const seen = new Set();
+    let tray = null;
+    let sawPayload = false;
+
+    const walk = (node, depth) => {
+      if (tray || !node || typeof node !== "object" || depth > 40) return;
+      if (seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) {
+        for (const child of node) walk(child, depth + 1);
+        return;
+      }
+      if (Array.isArray(node.reels_media)) {
+        for (const candidate of node.reels_media) {
+          if (candidate?.user?.username?.toLowerCase() === wanted
+              && Array.isArray(candidate.items)) {
+            tray = candidate;
+            return;
+          }
         }
       }
+      for (const key of Object.keys(node)) walk(node[key], depth + 1);
+    };
+
+    for (const script of scripts) {
+      const text = script.textContent || "";
+      if (!/reels_media/.test(text)) continue;
+      sawPayload = true;
+      try {
+        walk(JSON.parse(text), 0);
+      } catch {
+        // Not whole-JSON; other scripts may still parse.
+      }
     }
-    for (const key of Object.keys(node)) walk(node[key], depth + 1);
+    return { tray, sawPayload };
   };
 
-  let sawPayload = false;
-  let trays = 0;
-  for (const script of document.scripts) {
-    const text = script.textContent || "";
-    if (!/reels_media/.test(text)) continue;
-    sawPayload = true;
-    try {
-      const parsed = JSON.parse(text);
-      trays += (JSON.stringify(parsed).match(/"reels_media"/g) || []).length;
-      walk(parsed, 0);
-    } catch {
-      // Not whole-JSON; other scripts may still parse.
-    }
+  const fromDocument = findTray(document.scripts);
+  notes.push(`stories document: payload ${fromDocument.sawPayload ? "present" : "absent"}, `
+    + `tray for @${username} ${fromDocument.tray ? "found" : "not found"}`);
+
+  if (fromDocument.tray) {
+    return { notes, ok: true, tray: fromDocument.tray, complete: true, source: "document" };
   }
 
-  notes.push(`stories: payload ${sawPayload ? "present" : "absent"}, `
-    + `tray for @${username} ${tray ? "found" : "not found"}`);
+  // A story reached by clicking a ring in the feed is a client-side
+  // navigation: the page was never server-rendered at this address, so there
+  // is no inline tray to find and nothing is wrong. Fetching the address
+  // gets the server-rendered copy - the same fallback a post uses when it was
+  // opened from a feed or a profile.
+  const path = `/stories/${encodeURIComponent(username)}/`;
+  let remote = null;
+  try {
+    const response = await fetch(path, {
+      credentials: "include",
+      headers: { Accept: "text/html" },
+    });
+    notes.push(`stories fetch ${path} -> ${response.status}`);
+    if (response.ok) {
+      const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
+      remote = findTray(parsed.scripts);
+      if (remote.tray) {
+        return { notes, ok: true, tray: remote.tray, complete: true, source: "permalink" };
+      }
+      notes.push(`stories fetch ${path} -> payload `
+        + `${remote.sawPayload ? "present" : "absent"}, no tray for @${username}`);
+    }
+  } catch (error) {
+    notes.push(`stories fetch ${path} FAILED: ${error?.message ?? error}`);
+  }
 
-  if (tray) return { notes, ok: true, tray, complete: true, source: "document" };
+  const signedOut =
+    document.querySelector('input[name="username"]') !== null ||
+    /\/accounts\/login/.test(location.pathname);
 
-  const signedOut = document.querySelector('input[name="username"]') !== null;
+  // Whether a payload was seen ANYWHERE decides this. Judging it on the
+  // document alone would blame the sign-in every time a story was opened from
+  // the feed, where an absent inline payload is the normal case.
+  const sawPayload = fromDocument.sawPayload || remote?.sawPayload === true;
+
   if (signedOut || !sawPayload) return { notes, ok: false, reason: "auth" };
   return { notes, ok: false, reason: "unreadable" };
 }
