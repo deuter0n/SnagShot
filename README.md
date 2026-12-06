@@ -1,7 +1,8 @@
 # SnagShot
 
-A Chrome extension that lists every photo and video in an Instagram post and
-saves the ones you pick at the largest rendition Instagram's CDN will serve.
+A Chrome extension that lists every photo and video on an Instagram post,
+reel, stories page or highlight, and saves the ones you pick at the largest
+rendition Instagram's CDN will serve.
 
 Loaded unpacked. No build step, no dependencies — the files on disk are the
 extension.
@@ -29,8 +30,10 @@ ones you want and they download at maximum available resolution.
 - Saving straight from a feed, Explore, or a profile grid. With a dozen posts
   on screen the popup cannot tell which one you meant, so open the post first.
   Once it is open it works either way, whether you clicked through to it or
-  loaded its address directly.
-- Bulk download of an entire profile.
+  loaded its address directly — the same goes for a story opened from the
+  feed and a highlight opened from a profile.
+- Bulk download of an entire profile, or of every highlight at once. Each
+  highlight has its own address; open the one you want.
 - Video that Instagram only offers as an adaptive stream. Such items are
   marked unavailable rather than reassembled from segments.
 
@@ -95,9 +98,11 @@ Instagram that the page itself would make.
 It will. Instagram's internal data shapes are undocumented and change without
 notice.
 
-By design, all of that fragility lives in **one function**. If the popup
-reports that it could not read the post, see `docs/lookup-notes.md` — it names
-the function to edit and how to find the new shape.
+By design, all of that fragility lives in **two files** — `src/lookup.js` and
+`src/normalize.js`. Nothing else knows a single Instagram key name. If the
+popup reports that something went wrong, see `docs/lookup-notes.md`: it names
+what to edit, carries a console probe for re-capturing each payload, and
+records what has already been measured so it need not be worked out twice.
 
 The extension deliberately has no fallback to scraping rendered images. A
 fallback would quietly hand you the downscaled copies this tool exists to
@@ -114,9 +119,9 @@ Tests use Node's built-in runner. No dependencies, no config. They cover the
 pure logic — URL recognition, response normalization, rendition selection,
 filename construction — against saved fixtures.
 
-Anything touching the browser or the live site is verified by hand; see
-`openspec/changes/add-post-media-download/tasks.md` for the checks each piece
-of work calls for.
+Anything touching the browser or the live site is verified by hand. Each
+change's `tasks.md` under `openspec/changes/` lists the checks it calls for,
+and `openspec/changes/archive/` keeps those of finished work.
 
 ## Layout
 

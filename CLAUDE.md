@@ -1,8 +1,20 @@
 # CLAUDE.md
 
-A Chrome extension (Manifest V3) that lists every photo and video in an
-Instagram post and saves the picked ones at the largest rendition the CDN
-serves. Loaded unpacked. No build step, no dependencies.
+A Chrome extension (Manifest V3) that lists every photo and video on an
+Instagram post, reel, stories page or highlight, and saves the picked ones at
+the largest rendition the CDN serves. Loaded unpacked. No build step, no
+dependencies.
+
+Four surfaces, three payloads, one normalized shape:
+
+| Address | Payload | Chosen by |
+|---|---|---|
+| `/p/…`, `/reel(s)/…` | `xdt_api__v1__media__shortcode__web_info` | the URL's shortcode |
+| `/stories/<user>/` | `xdt_api__v1__feed__reels_media` | the username |
+| `/stories/highlights/<id>/` | `…__reels_media__connection` | the prefixed id |
+
+Every one of them ends at `normalizeTray` or `normalizePost` and the same
+`MediaItem`.
 
 ## Commands
 
@@ -33,9 +45,11 @@ popup.js ──► lookup.js ──► normalize.js ──► MediaItem ──�
   `<img>` elements. A fallback would quietly save the downscaled copies this
   tool exists to avoid, and nobody would notice. An error beats a plausible
   wrong answer.
-- **Never guess which post.** A document can hold many posts. Accept one only
-  if its `code` matches the URL token, or it is the only post on the page.
-  Guessing hands back a stranger's photos.
+- **Never guess which one.** A document can hold many posts, many story
+  trays, many highlights. Accept a post only if its `code` matches the URL
+  token or it is the only one present; accept a tray only if it matches the
+  address's username or highlight id. Taking the first one found hands back
+  a stranger's photos.
 - **A poster must have the same aspect as what will be downloaded.** Checked
   by test. See "square crops" below.
 - **Register filenames before starting a download**, never after. Chrome asks
@@ -43,15 +57,21 @@ popup.js ──► lookup.js ──► normalize.js ──► MediaItem ──�
 - **Dispatch downloads in one synchronous burst.** The popup can close at any
   moment, and anything after an `await` would never run.
 - **Every item carries an `identity`** — a carousel slide's shortcode and
-  position, a single-media post's bare shortcode, a story's own code.
+  position, a single-media post's bare shortcode, a story's or highlight
+  item's own code.
   Filenames and the already-downloaded record are both built from it, which is
   why neither has to know which kind it is holding. Do not reintroduce a
   branch on kind in `naming.js` or `media.js`.
-- **A position suffix means "one of several".** A reel, a lone photo and a
-  story get none. `_01` on something that can never have an `_02` is a
+- **A position suffix means "one of several".** A reel, a lone photo, a
+  story and a highlight item get none. `_01` on something that can never have an `_02` is a
   promise the name does not keep.
-- **A story's author comes from its tray, never from the item.** A story
-  item's `user` holds only numeric ids.
+- **A tray's author comes from the tray, never from the item.** A story
+  item's `user` holds only numeric ids. The tray — or, for a highlight, the
+  connection's node — carries the `username`.
+- **Every surface falls back to fetching its own address.** The document a
+  tab is showing may never have been rendered at that address; posts, stories
+  and highlights each refetch and re-walk rather than give up. Because of it,
+  an absent inline payload never by itself means a sign-in problem.
 - **The popup's states are guidance, not diagnostics.** No file paths, no
   internal terms, no account of how Instagram serves its data, and nothing
   the reader cannot act on — an earlier state asked for an update that has no
@@ -82,9 +102,10 @@ principles — and do not assume the opposite without re-measuring.
 - **The URL's shortcode is not always the media's `code`.** Tokens of 39
   characters have been seen where `code` is ~11.
 - **Story pages inline their own payload**, under
-  `xdt_api__v1__feed__reels_media`, in the same wrapper posts use. No second
-  parser and no fetch needed. A page carries trays for several users, so the
-  tray is chosen by the username in the address — never the first one found.
+  `xdt_api__v1__feed__reels_media`, in the same wrapper posts use — so a
+  cold-loaded story needs no second parser and no fetch. A page carries trays
+  for several users, so the tray is chosen by the username in the address,
+  never the first one found.
 - **`/stories/highlights/<id>/` is a Highlight**, not a user named
   "highlights". It is published as a Relay connection under
   `xdt_api__v1__feed__reels_media__connection`, not as `reels_media`, and its
@@ -98,10 +119,12 @@ principles — and do not assume the opposite without re-measuring.
 ## Testing
 
 - `node --test`, no dependencies, no config.
-- **Fixtures must mirror real key names.** `test/fixtures/posts.js` says so in
-  its header, and it was once violated: an invented `video_duration` key made
-  tests pass over data that does not exist. Values may be invented; keys may
-  not.
+- **Fixtures must mirror real key names.** Values may be invented; keys may
+  not. `test/fixtures/posts.js` says so in its header and it has been
+  violated **twice**, each time hiding a real bug behind a green suite: an
+  invented `video_duration` key, and invented `width`/`height` on a story's
+  video renditions. When a feature passes its tests but not the browser,
+  suspect the fixture first.
 - **`src/grid.js` and `src/states.js` need `test/helpers/dom-stub.js`.**
   Without it they have zero coverage, and a function once went missing while
   the whole suite stayed green and the popup rendered nothing.

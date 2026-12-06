@@ -2,15 +2,26 @@
 
 What to read when SnagShot stops finding media.
 
-## The one file that breaks
+## The two files that break
 
-**`src/lookup.js`** — specifically `extractPostPayload()`, which runs inside the
-page and finds the post node.
+**`src/lookup.js`** — three injected extractors, one per surface. Each runs
+inside the page, finds its payload, and returns the raw node:
 
-**`src/normalize.js`** — maps that node onto SnagShot's own shape.
+| Surface | Extractor | Finds it by |
+|---|---|---|
+| post, reel | `extractPostPayload` | the URL's shortcode, or being the only post |
+| stories | `extractStoryPayload` | `user.username` on the tray |
+| highlight | `extractHighlightPayload` | the node's `highlight:<id>` |
+
+Each falls back to fetching its own address when the document holds nothing —
+see "opened from the feed" below.
+
+**`src/normalize.js`** — maps a node onto SnagShot's own shape.
+`normalizePost` for a post, `normalizeTray` for both a story tray and a
+highlight node, which are the same shape.
 
 Nothing else in the extension knows a single Instagram key name. If the popup
-says it could not read the post, the fault is in one of these two files and
+says something went wrong, the fault is in one of these two files and
 nowhere else. The grid, selection, naming and download code operate only on the
 normalized shape defined in `src/media.js`, which Instagram cannot change.
 
@@ -97,6 +108,9 @@ with a story address but is a different thing, and without an explicit rule
 it reads as a user named "highlights". See below.
 
 ### A story opened from the feed inlines nothing
+<!-- Inferred from the measured post behaviour, not yet measured directly for
+     stories. Task 8.4 of add-story-download promotes it to CLAUDE.md's
+     measured facts once the console confirms it. -->
 
 Clicking a ring in the feed is a client-side navigation: the page was never
 server-rendered at `/stories/<user>/`, so there is no inline tray and nothing
