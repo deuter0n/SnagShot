@@ -106,6 +106,12 @@ principles — and do not assume the opposite without re-measuring.
   cold-loaded story needs no second parser and no fetch. A page carries trays
   for several users, so the tray is chosen by the username in the address,
   never the first one found.
+- **A story opened from the feed inlines no tray.** Measured: a page
+  soft-navigated to `/stories/<user>/` carries no script holding
+  `xdt_api__v1__feed__reels_media` — zero, not a degraded one. The lookup
+  fetches the address and re-walks it, as a post does. Because an absent
+  tray is the normal case here, `auth` rests on whether either route saw a
+  payload, never on the document alone.
 - **`/stories/highlights/<id>/` is a Highlight**, not a user named
   "highlights". It is published as a Relay connection under
   `xdt_api__v1__feed__reels_media__connection`, not as `reels_media`, and its

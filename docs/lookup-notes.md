@@ -108,9 +108,6 @@ with a story address but is a different thing, and without an explicit rule
 it reads as a user named "highlights". See below.
 
 ### A story opened from the feed inlines nothing
-<!-- Inferred from the measured post behaviour, not yet measured directly for
-     stories. Task 8.4 of add-story-download promotes it to CLAUDE.md's
-     measured facts once the console confirms it. -->
 
 Clicking a ring in the feed is a client-side navigation: the page was never
 server-rendered at `/stories/<user>/`, so there is no inline tray and nothing
