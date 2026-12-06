@@ -52,6 +52,12 @@ popup.js ──► lookup.js ──► normalize.js ──► MediaItem ──�
   promise the name does not keep.
 - **A story's author comes from its tray, never from the item.** A story
   item's `user` holds only numeric ids.
+- **The popup's states are guidance, not diagnostics.** No file paths, no
+  internal terms, no account of how Instagram serves its data, and nothing
+  the reader cannot act on — an earlier state asked for an update that has no
+  button. Diagnosis goes to the console, which logs the failure reason.
+  `test/states.test.js` pins the rules rather than the words, so rewording is
+  free.
 
 ## Facts measured against the live site
 
@@ -93,9 +99,9 @@ principles — and do not assume the opposite without re-measuring.
   its header, and it was once violated: an invented `video_duration` key made
   tests pass over data that does not exist. Values may be invented; keys may
   not.
-- **`src/grid.js` needs `test/helpers/dom-stub.js`.** Without it the file has
-  zero coverage, and a function once went missing while the whole suite stayed
-  green and the popup rendered nothing.
+- **`src/grid.js` and `src/states.js` need `test/helpers/dom-stub.js`.**
+  Without it they have zero coverage, and a function once went missing while
+  the whole suite stayed green and the popup rendered nothing.
 - Anything touching the browser or the live site is verified by hand; see the
   change's `tasks.md`.
 
