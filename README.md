@@ -134,7 +134,7 @@ icons/               toolbar icons, 16/32/48/128
 tools/make-icons.py  regenerates them; no dependencies
 test/                node --test suites
 docs/                lookup repair notes
-openspec/            specs, design, and tasks for this change
+openspec/            specs, and the proposals and tasks of each change
 ```
 
 To re-cut the icons after editing a shape function:

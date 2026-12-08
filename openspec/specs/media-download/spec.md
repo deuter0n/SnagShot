@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Presents the media items resolved from a post so the user can review them all
-at once, choose which to keep, and save the chosen ones at their largest
-available rendition under predictable names.
+Presents the media items resolved from a post, a user's stories or a highlight
+so the user can review them all at once, choose which to keep, and save the
+chosen ones at their largest available rendition under predictable names.
 
 ## Requirements
 

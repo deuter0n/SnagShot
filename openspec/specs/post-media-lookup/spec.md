@@ -2,9 +2,10 @@
 
 ## Purpose
 
-Turns an Instagram post or reel URL into the complete list of media items that
-post contains, each with its type and the renditions available for it, so that
-media can be reviewed and saved without navigating the post by hand.
+Turns an Instagram address — a post or reel permalink, a user's stories page,
+or a highlight — into the complete list of media items it holds, each with its
+type and the renditions available for it, so that media can be reviewed and
+saved without navigating the page by hand.
 
 ## Requirements
 
