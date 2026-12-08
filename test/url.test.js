@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { recognizePostUrl, UNSUPPORTED } from "../src/url.js";
 
-// Scenario names mirror specs/post-media-lookup/spec.md -
+// Scenario names mirror specs/media-lookup/spec.md -
 // "Supported post URL recognition".
 
 test("Scenario: Post permalink is recognized", () => {

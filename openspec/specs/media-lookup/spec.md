@@ -1,4 +1,4 @@
-# post-media-lookup Specification
+# media-lookup Specification
 
 ## Purpose
 

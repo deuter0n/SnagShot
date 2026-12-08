@@ -1,7 +1,7 @@
 // Recognizing which Instagram URLs this extension can act on.
 //
 // Pure logic: no browser APIs, no network. See
-// specs/post-media-lookup/spec.md - "Supported post URL recognition".
+// specs/media-lookup/spec.md - "Supported post URL recognition".
 
 const INSTAGRAM_HOSTS = new Set([
   "instagram.com",
